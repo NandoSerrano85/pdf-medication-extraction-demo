@@ -348,3 +348,16 @@ button:focus-visible, input:focus-visible {
 .adjuster .actions { margin-top: 8px; gap: 6px; }
 .adjuster .actions .mini { padding: 5px 10px; font-size: 0.82rem; }
 .adjuster .mini:disabled { opacity: 0.5; cursor: default; }
+
+.case-list .set-tag {
+  display: inline-block;
+  font-style: normal;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sidebar-dim);
+  border: 1px solid rgba(158, 176, 170, 0.5);
+  border-radius: 999px;
+  padding: 0 7px;
+  margin-top: 3px;
+}

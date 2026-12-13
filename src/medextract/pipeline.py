@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import json
 import re
+import shutil
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -18,6 +19,7 @@ from medextract.llm import payload_to_raw, resolve_provider, run_extraction
 from medextract.models import FIELDS, Extraction, FieldName, Medication
 from medextract.paths import (
     fixtures_dir,
+    inbox_dir,
     output_dir,
     samples_dir,
     schema_path,
@@ -98,6 +100,56 @@ def extract_samples(
         write_outputs(extraction, destination)
         written.append(extraction)
     return written
+
+
+def case_id_for(pdf: Path) -> str:
+    """Turn any file name into a case id: ``Case File (2).pdf`` -> ``case-file-2``."""
+
+    slug = re.sub(r"[^a-z0-9]+", "-", pdf.stem.lower()).strip("-")[:81]
+    if not slug:
+        raise ValueError(f"Cannot make a case id from the file name {pdf.name!r}.")
+    return slug
+
+
+def extract_folder(
+    folder: Path,
+    *,
+    provider: str | None = None,
+    destination: Path | None = None,
+    inbox: Path | None = None,
+) -> tuple[list[Extraction], list[tuple[str, str]]]:
+    """Extract every PDF in a folder. Returns the extractions and the failures.
+
+    One unreadable file does not stop the rest. A PDF from outside the inbox
+    is copied into it, because the review screen renders pages from there.
+    """
+
+    if not folder.is_dir():
+        raise FileNotFoundError(f"{folder} is not a folder.")
+    inbox = inbox or inbox_dir()
+    taken = {case["case_id"] for case in load_manifest()}
+    done: list[Extraction] = []
+    failed: list[tuple[str, str]] = []
+    seen: dict[str, str] = {}
+    pdfs = sorted(path for path in folder.iterdir() if path.suffix.lower() == ".pdf")
+    for pdf in pdfs:
+        try:
+            case_id = case_id_for(pdf)
+            if case_id in taken:
+                raise ValueError(f"The case id {case_id!r} is already used by a sample case.")
+            if case_id in seen:
+                raise ValueError(f"Same case id as {seen[case_id]!r}. Rename one of the files.")
+            seen[case_id] = pdf.name
+            extraction = extract_pdf(pdf, provider=provider, case_id=case_id)
+        except Exception as exc:  # noqa: BLE001 - report the file and keep going
+            failed.append((pdf.name, str(exc) or exc.__class__.__name__))
+            continue
+        if pdf.parent.resolve() != inbox.resolve():
+            inbox.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(pdf, inbox / pdf.name)
+        write_outputs(extraction, destination)
+        done.append(extraction)
+    return done, failed
 
 
 def write_outputs(extraction: Extraction, destination: Path | None = None) -> Path:

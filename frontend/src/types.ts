@@ -133,6 +133,7 @@ export interface CaseSummary {
   medication_count: number;
   needs_review: number;
   rule_flags: number;
+  set: "core" | "messy" | "holdout" | "inbox";
   route: Route["status"];
   mode: string | null;
   estimated_cost_usd: number | null;

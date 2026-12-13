@@ -33,9 +33,15 @@ def evaluate(
     output_root: Path | None = None,
     truth_root: Path | None = None,
 ) -> dict[str, Any]:
+    """Score the core packets, and score every other set in the manifest apart.
+
+    A case with no ``set`` in the manifest is core. The headline numbers are
+    the core set only, so adding a harder set never moves them.
+    """
+
     output_root = output_root or output_dir()
     truth_root = truth_root or ground_truth_dir()
-    cases = []
+    by_set: dict[str, list[dict[str, Any]]] = {}
     for case in load_manifest():
         case_id = case["case_id"]
         extraction_path = output_root / case_id / "extraction.json"
@@ -48,8 +54,16 @@ def evaluate(
             raise FileNotFoundError(f"Missing ground truth {truth_path}")
         extraction = json.loads(extraction_path.read_text(encoding="utf-8"))
         truth = json.loads(truth_path.read_text(encoding="utf-8"))
-        cases.append(score_case(truth, extraction))
-    return build_report(cases)
+        by_set.setdefault(case.get("set") or "core", []).append(score_case(truth, extraction))
+    report = build_report(by_set.pop("core", []))
+    report["other_sets"] = {
+        name: {
+            key: scored[key] for key in ("case_count", "overall", "cases")
+        }
+        for name, cases in sorted(by_set.items())
+        for scored in [build_report(cases)]
+    }
+    return report
 
 
 def score_case(truth: dict[str, Any], extraction: dict[str, Any]) -> dict[str, Any]:
@@ -320,7 +334,11 @@ def render_markdown(report: dict[str, Any]) -> str:
         "| Case | Gold meds | Predicted | Name F1 | Field F1 | Exact match | Page citation |",
         "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
-    for case in report["cases"]:
+    other_cases = [
+        case for block in report.get("other_sets", {}).values() for case in block["cases"]
+    ]
+    all_cases = [*report["cases"], *other_cases]
+    for case in all_cases:
         overall = case["overall"]
         lines.append(
             "| {case_id} | {gold} | {pred} | {name} | {field} | {exact} | {page} |".format(
@@ -333,9 +351,23 @@ def render_markdown(report: dict[str, Any]) -> str:
                 page=_fmt(overall["page_citation_accuracy"]),
             )
         )
+    for name, block in report.get("other_sets", {}).items():
+        lines.extend(
+            [
+                "",
+                f"## Set: {name} ({block['case_count']} cases)",
+                "",
+                (
+                    "Scored apart from the numbers above. The Overall, Typed and "
+                    "Scanned sections cover the core set only."
+                ),
+                "",
+                _metric_table(block["overall"]),
+            ]
+        )
     lines.extend(["", "## Misses and extras", ""])
     any_errors = False
-    for case in report["cases"]:
+    for case in all_cases:
         if not case["errors"]:
             continue
         any_errors = True

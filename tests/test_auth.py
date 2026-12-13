@@ -83,9 +83,7 @@ def test_repeated_failures_lock_the_username_even_with_the_right_password(tmp_pa
     client = _client(tmp_path, user=None)
     for _ in range(5):
         client.post("/api/login", json={"username": "nurse", "password": "nope"})
-    locked = client.post(
-        "/api/login", json={"username": "nurse", "password": PASSWORDS["nurse"]}
-    )
+    locked = client.post("/api/login", json={"username": "nurse", "password": PASSWORDS["nurse"]})
     assert locked.status_code == 429
     # Another account is unaffected.
     assert sign_in(client, "adjuster").get("/api/me").json()["user"]["role"] == "adjuster"
@@ -93,9 +91,7 @@ def test_repeated_failures_lock_the_username_even_with_the_right_password(tmp_pa
 
 def test_cookie_is_httponly_and_samesite_strict(tmp_path):
     client = _client(tmp_path, user=None)
-    response = client.post(
-        "/api/login", json={"username": "nurse", "password": PASSWORDS["nurse"]}
-    )
+    response = client.post("/api/login", json={"username": "nurse", "password": PASSWORDS["nurse"]})
     cookie = response.headers["set-cookie"].lower()
     assert "httponly" in cookie
     assert "samesite=strict" in cookie
@@ -169,10 +165,17 @@ def test_a_removed_account_loses_its_session(tmp_path):
 
     from medextract.api import create_app
 
-    client = TestClient(create_app(root=tmp_path, reviews=tmp_path / "review", users=users))
-    assert client.post(
-        "/api/login", json={"username": "temp", "password": "temp-password"}
-    ).status_code == 200
+    client = TestClient(
+        create_app(
+            root=tmp_path, reviews=tmp_path / "review", inbox=tmp_path / "inbox", users=users
+        )
+    )
+    assert (
+        client.post(
+            "/api/login", json={"username": "temp", "password": "temp-password"}
+        ).status_code
+        == 200
+    )
     assert client.get("/api/me").status_code == 200
     time.sleep(0.02)
     users.write_text("users: []\n", encoding="utf-8")

@@ -1,0 +1,51 @@
+{
+  "case_id": "messy-ruiz-table",
+  "synthetic": true,
+  "medications": [
+    {
+      "medication_name": "losartan",
+      "dose": "50 mg",
+      "frequency": "once daily",
+      "start_date": "2023-02-10",
+      "prescriber": "Dr. Priya Shah",
+      "source_page": 2,
+      "source_kind": "typed"
+    },
+    {
+      "medication_name": "metoprolol succinate",
+      "dose": "25 mg",
+      "frequency": "once daily",
+      "start_date": "2024-06-01",
+      "prescriber": "Dr. Priya Shah",
+      "source_page": 2,
+      "source_kind": "typed"
+    },
+    {
+      "medication_name": "rosuvastatin",
+      "dose": "10 mg",
+      "frequency": "at bedtime",
+      "start_date": "2023-02-10",
+      "prescriber": "Dr. Priya Shah",
+      "source_page": 2,
+      "source_kind": "typed"
+    },
+    {
+      "medication_name": "gabapentin",
+      "dose": "300 mg",
+      "frequency": "three times daily",
+      "start_date": "2025-11-20",
+      "prescriber": "Dr. Omar Reyes",
+      "source_page": 2,
+      "source_kind": "typed"
+    },
+    {
+      "medication_name": "valsartan",
+      "dose": "80 mg",
+      "frequency": "once daily",
+      "start_date": "2026-03-18",
+      "prescriber": "Dr. Priya Shah",
+      "source_page": 3,
+      "source_kind": "typed"
+    }
+  ]
+}

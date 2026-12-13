@@ -15,6 +15,14 @@ NAME_ALIASES = {
     "hct": "hydrochlorothiazide",
     "asa": "aspirin",
     "apap": "acetaminophen",
+    # A few brand names, for a brand written with no generic beside it.
+    "tylenol": "acetaminophen",
+    "lipitor": "atorvastatin",
+    "zoloft": "sertraline",
+    "coumadin": "warfarin",
+    "eliquis": "apixaban",
+    "lasix": "furosemide",
+    "glucophage": "metformin",
 }
 
 # Tokens that mean the span is not a drug name.
