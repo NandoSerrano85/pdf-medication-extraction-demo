@@ -3,7 +3,7 @@ import { fetchCase, fetchCases, locate, postDecision, resetCase } from "./api";
 import { PageView } from "./components/PageView";
 import { ReviewColumn } from "./components/ReviewColumn";
 import { formatUsd } from "./lib/format";
-import type { CaseDetail, CaseSummary, FieldKey, Medication, Rect } from "./types";
+import type { CaseDetail, CaseSummary, Evidence, FieldKey, Medication, Rect } from "./types";
 
 export function App() {
   const [cases, setCases] = useState<CaseSummary[]>([]);
@@ -102,6 +102,15 @@ export function App() {
     else if (medication.source_page) setPage(medication.source_page);
   }
 
+  function focusEvidence(evidence: Evidence) {
+    if (!evidence.page) return;
+    setSelectedId(evidence.medication_id);
+    setSelectedField(evidence.medication_id ? "medication_name" : null);
+    setSnippet(evidence.source_text);
+    setJump((value) => value + 1);
+    setPage(evidence.page);
+  }
+
   async function decide(
     medicationId: string,
     field: FieldKey,
@@ -130,6 +139,7 @@ export function App() {
           ? {
               ...row,
               needs_review: next.extraction.medications.filter((item) => item.review_required).length,
+              rule_flags: next.findings.flag_count,
             }
           : row,
       ),
@@ -161,6 +171,7 @@ export function App() {
               <span>
                 {item.medication_count} medications
                 {item.needs_review ? ` · ${item.needs_review} to review` : ""}
+                {item.rule_flags ? ` · ${item.rule_flags} rule ${item.rule_flags === 1 ? "flag" : "flags"}` : ""}
                 {item.estimated_cost_usd != null
                   ? ` · ${formatUsd(item.estimated_cost_usd)}${item.hypothetical ? " hyp." : ""}`
                   : ""}
@@ -228,6 +239,7 @@ export function App() {
           selectedId={selectedId}
           selectedField={selectedField}
           onFocus={focus}
+          onEvidence={focusEvidence}
           onDecide={decide}
           onReset={reset}
         />

@@ -257,3 +257,23 @@ button:focus-visible, input:focus-visible {
   .case-list { grid-template-columns: 1fr; }
   .topbar { flex-direction: column; }
 }
+
+.findings {
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+.findings ul { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 8px; }
+.findings-note { margin: 4px 0 0; color: var(--muted); font-size: 0.78rem; }
+.finding { border-left: 3px solid var(--amber); padding: 2px 0 2px 10px; }
+.finding.met { border-left-color: var(--good); }
+.finding p { margin: 2px 0 6px; font-size: 0.9rem; }
+.finding-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.finding-head strong { font-size: 0.9rem; }
+.finding-head .pill { text-transform: capitalize; }
+.rule-id { color: var(--muted); font-size: 0.72rem; margin-left: auto; }
+.rule-book { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 8px; font-size: 0.82rem; }
+.rule-book strong, .rule-book span { display: block; }
+.rule-book span { color: var(--muted); }

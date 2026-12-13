@@ -1,0 +1,108 @@
+# Written medication rules for the demo. They are ILLUSTRATIVE. The limits and
+# pairs below are simplified from public drug labeling so the rule engine has
+# something real to check. They are not clinical guidance and no clinician
+# has signed them off. A finding is evidence for a reviewer, never a decision.
+#
+# A drug is written as its normalized generic name. "class:<name>" refers to a
+# list under `classes`.
+version: 1
+
+classes:
+  statin: [atorvastatin, simvastatin, rosuvastatin, pravastatin, lovastatin]
+  ace_inhibitor: [lisinopril, enalapril, ramipril, benazepril]
+  arb: [losartan, valsartan, olmesartan, irbesartan]
+  thiazide: [hydrochlorothiazide, chlorthalidone]
+  inhaled_corticosteroid:
+    [budesonide, fluticasone, fluticasone-salmeterol, budesonide-formoterol, beclomethasone]
+  ssri: [sertraline, fluoxetine, citalopram, escitalopram, paroxetine]
+  proton_pump_inhibitor: [omeprazole, pantoprazole, esomeprazole, lansoprazole]
+  anticoagulant: [warfarin, apixaban, rivaroxaban, dabigatran]
+  nsaid: [ibuprofen, naproxen, meloxicam, diclofenac]
+
+rules:
+  - id: MED-001
+    type: max_daily_dose
+    severity: high
+    title: Daily dose above the written maximum
+    text: >-
+      Flag any medication whose total daily dose (dose times doses per day) is
+      above the maximum listed for that drug.
+    limits:
+      - {drug: metformin, unit: mg, max_per_day: 2550}
+      - {drug: atorvastatin, unit: mg, max_per_day: 80}
+      - {drug: lisinopril, unit: mg, max_per_day: 80}
+      - {drug: amlodipine, unit: mg, max_per_day: 10}
+      - {drug: hydrochlorothiazide, unit: mg, max_per_day: 50}
+      - {drug: sertraline, unit: mg, max_per_day: 200}
+      - {drug: omeprazole, unit: mg, max_per_day: 40}
+      - {drug: acetaminophen, unit: mg, max_per_day: 4000}
+      - {drug: ibuprofen, unit: mg, max_per_day: 3200}
+      - {drug: gabapentin, unit: mg, max_per_day: 3600}
+      - {drug: furosemide, unit: mg, max_per_day: 600}
+      - {drug: spironolactone, unit: mg, max_per_day: 400}
+      - {drug: levothyroxine, unit: mcg, max_per_day: 300}
+      - {drug: prednisone, unit: mg, max_per_day: 80}
+
+  - id: MED-002
+    type: duplicate_class
+    severity: medium
+    title: Two medications from the same class
+    text: >-
+      Flag two different active medications from the same therapeutic class,
+      because one of them may be a duplicate.
+    classes:
+      - statin
+      - ace_inhibitor
+      - arb
+      - thiazide
+      - inhaled_corticosteroid
+      - ssri
+      - proton_pump_inhibitor
+      - anticoagulant
+      - nsaid
+
+  - id: MED-003
+    type: interaction
+    severity: high
+    title: Combination that needs a clinician's attention
+    text: >-
+      Flag listed pairs of medications that raise a known safety concern when
+      taken together.
+    pairs:
+      - a: spironolactone
+        b: potassium chloride
+        why: Both raise potassium.
+      - a: class:anticoagulant
+        b: aspirin
+        why: Added bleeding risk.
+      - a: class:anticoagulant
+        b: class:nsaid
+        why: Added bleeding risk.
+      - a: class:ace_inhibitor
+        b: class:arb
+        why: Dual blockade of the same pathway.
+
+  - id: MED-004
+    type: step_therapy
+    severity: medium
+    title: First-line medication before a second-line one
+    text: >-
+      When a second-line medication is listed, the record should show the
+      first-line medication was tried. Flag it when no first-line medication
+      is found anywhere in the packet.
+    steps:
+      - drug: empagliflozin
+        first_line: [metformin]
+      - drug: insulin glargine
+        first_line: [metformin]
+      - drug: fluticasone-salmeterol
+        first_line: [albuterol, tiotropium]
+
+  - id: MED-005
+    type: complete_order
+    severity: low
+    title: Medication is missing part of its order
+    text: >-
+      Every medication needs a dose, a frequency, a start date and a
+      prescriber. Flag any that is missing one.
+    required: [dose, frequency, start_date, prescriber]

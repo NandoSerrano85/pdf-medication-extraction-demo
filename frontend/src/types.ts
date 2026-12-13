@@ -66,6 +66,33 @@ export interface AuditEvent {
   new_value: string | null;
 }
 
+export interface Evidence {
+  medication_id: string | null;
+  medication_name: string;
+  page: number | null;
+  source_text: string;
+}
+
+export interface Finding {
+  id: string;
+  rule_id: string;
+  rule_title: string;
+  severity: "high" | "medium" | "low";
+  status: "flag" | "met";
+  message: string;
+  evidence: Evidence[];
+  unreviewed: boolean;
+}
+
+export interface RuleFindings {
+  case_id: string;
+  note: string;
+  medications_checked: number;
+  flag_count: number;
+  rules: { id: string; type: string; title: string; text: string; severity: string }[];
+  findings: Finding[];
+}
+
 export interface CaseSummary {
   case_id: string;
   title: string;
@@ -73,6 +100,7 @@ export interface CaseSummary {
   extracted: boolean;
   medication_count: number;
   needs_review: number;
+  rule_flags: number;
   mode: string | null;
   estimated_cost_usd: number | null;
   hypothetical: boolean | null;
@@ -83,6 +111,7 @@ export interface CaseDetail {
   summary: string;
   review_stale: boolean;
   audit: AuditEvent[];
+  findings: RuleFindings;
   extraction: Extraction;
 }
 

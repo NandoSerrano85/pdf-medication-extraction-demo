@@ -1,4 +1,4 @@
-.PHONY: demo eval test lint serve generate typecheck
+.PHONY: demo eval rules test lint serve generate typecheck
 
 PYTHON ?= python
 
@@ -8,6 +8,9 @@ demo:
 
 eval:
 	$(PYTHON) -m medextract eval
+
+rules:
+	$(PYTHON) -m medextract rules
 
 generate:
 	$(PYTHON) scripts/generate_samples.py

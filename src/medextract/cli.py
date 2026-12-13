@@ -40,6 +40,11 @@ def main(argv: list[str] | None = None) -> int:
         help="Directory for eval_report.md and eval_report.json (default: reports/)",
     )
 
+    rules_cmd = sub.add_parser(
+        "rules", help="Apply the written medication rules to extracted cases"
+    )
+    rules_cmd.add_argument("--case", type=str, default="", help="One case id (default: all)")
+
     serve = sub.add_parser("serve", help="Run the review API")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
@@ -50,6 +55,8 @@ def main(argv: list[str] | None = None) -> int:
             return _extract(args)
         if args.command == "eval":
             return _eval(args)
+        if args.command == "rules":
+            return _rules(args)
         if args.command == "serve":
             return _serve(args)
     except (RuntimeError, FileNotFoundError, ValueError) as exc:
@@ -105,6 +112,30 @@ def _eval(args: argparse.Namespace) -> int:
     print(f"estimated cost sum ${cost:.6f} (see report; offline totals are hypothetical)")
     print(f"wrote {markdown}")
     print(f"wrote {payload}")
+    return 0
+
+
+def _rules(args: argparse.Namespace) -> int:
+    from medextract.clinical import evaluate_rules
+    from medextract.pipeline import load_extraction, load_manifest
+
+    case_ids = [args.case] if args.case else [case["case_id"] for case in load_manifest()]
+    for case_id in case_ids:
+        result = evaluate_rules(load_extraction(case_id))
+        print(
+            f"{case_id}  medications={result['medications_checked']}  "
+            f"flags={result['flag_count']}"
+        )
+        for finding in result["findings"]:
+            pages = ", ".join(
+                f"p.{item['page']}" for item in finding["evidence"] if item.get("page")
+            )
+            waiting = "  [rests on an unreviewed value]" if finding["unreviewed"] else ""
+            print(
+                f"  {finding['status']:<4} {finding['rule_id']} {finding['message']} "
+                f"({pages}){waiting}"
+            )
+    print("Illustrative rules on synthetic records. A finding is not a decision.")
     return 0
 
 

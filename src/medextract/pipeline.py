@@ -12,6 +12,7 @@ from typing import Any
 import jsonschema
 
 from medextract import DISCLAIMER
+from medextract.clinical import evaluate_rules
 from medextract.fields import assemble_medication
 from medextract.llm import payload_to_raw, resolve_provider, run_extraction
 from medextract.models import FIELDS, Extraction, FieldName, Medication
@@ -107,6 +108,10 @@ def write_outputs(extraction: Extraction, destination: Path | None = None) -> Pa
     json_path = folder / "extraction.json"
     write_text_atomic(json_path, json.dumps(payload, indent=2) + "\n")
     _write_csv(folder / "medications.csv", extraction)
+    write_text_atomic(
+        folder / "findings.json",
+        json.dumps(evaluate_rules(extraction), indent=2) + "\n",
+    )
     if extraction.ocr_words:
         write_text_atomic(
             folder / "ocr_boxes.json",
