@@ -1,6 +1,6 @@
 # Medication extraction demo
 
-A small, runnable example of pulling medications out of medical-style PDFs. It handles typed pages and scanned image-only pages, cites the page each value came from, validates the result, and puts a reviewer in front of the page and the table together.
+A small, runnable example of pulling medications out of medical-style PDFs. It handles typed pages and scanned image-only pages, cites the page each value came from, validates the result, checks the medications against a set of written rules, and puts a reviewer in front of the page and the table together.
 
 Every chart in this repository is **synthetic**. The names, dates, and doses are fictional. This is a demonstration of a pipeline, not a clinical tool and not a place to put real patient files.
 
@@ -41,6 +41,8 @@ flowchart TD
   norm --> schema[Pydantic and JSON Schema]
   schema --> files[extraction.json and medications.csv]
   files --> eval[Eval against hand labels]
+  files --> clin[Written medication rules]
+  clin --> ui
   files --> ui[Review UI]
 ```
 
@@ -70,7 +72,15 @@ Review screen (API on port 8000, Vite on port 5173):
 make serve
 ```
 
-Open http://127.0.0.1:5173. The packet that needs a person opens first, with its flagged values at the top. Click a medication or a value to jump to its page and highlight the source. Fix the flagged values, then **Confirm all and open the next packet** finishes the packet in one click. The change history records who did what and when. Nothing in the review flow calls an LLM.
+Open http://127.0.0.1:5173 and sign in with a demo account:
+
+| Username | Password | Role | Can |
+| --- | --- | --- | --- |
+| `nurse` | `nurse-demo` | clinician | read cases, correct values |
+| `adjuster` | `adjuster-demo` | adjuster | read cases |
+| `admin` | `admin-demo` | admin | read cases, read the access log |
+
+The packet that needs a person opens first, with its flagged values at the top. Click a medication or a value to jump to its page and highlight the source. As `nurse`, fix the flagged values, then **Confirm all and open the next packet** finishes the packet in one click. The other roles see the same screen without the buttons that change values. The change history records who did what and when. Nothing in the review flow calls an LLM.
 
 ### With a real model
 
@@ -114,6 +124,34 @@ The only miss is chlorthalidone on the typed hypertension request. The chart say
 
 ![Scanned medication list with the warfarin line highlighted from OCR word boxes](docs/review-scan.png)
 
+## Medication rules
+
+`config/clinical_rules.yaml` holds five written rules. `python -m medextract rules` (or `make rules`) applies them to every extracted case, and each extraction also writes `outputs/<case>/findings.json`.
+
+| Rule | What it flags |
+| --- | --- |
+| MED-001 | A total daily dose (dose times doses per day) above the maximum written for that drug. An as-needed order is counted at its ceiling. |
+| MED-002 | Two different medications from the same class. |
+| MED-003 | A listed pair that needs a clinician's attention, such as an anticoagulant with aspirin. |
+| MED-004 | A second-line medication with no first-line medication anywhere in the packet. It reports "met" when one is found, on the list or only mentioned in a note. |
+| MED-005 | A medication with no dose, frequency, start date, or prescriber. |
+
+Every finding names the medications it rests on and the page each came from. In the review screen, click a medication under a finding to jump to that page with the source line highlighted.
+
+On the five sample packets the rules raise three flags:
+
+| Case | Finding |
+| --- | --- |
+| `case-vega-copd` | MED-002: budesonide (p.4, scanned) and fluticasone-salmeterol (p.3) are both inhaled corticosteroids |
+| `case-singh-scan` | MED-003: spironolactone with potassium chloride (p.3), both raise potassium |
+| `case-adler-thyroid` | MED-005: melatonin has no start date or prescriber (p.4) |
+
+The rules run on the reviewer's working copy. Editing a dose re-runs them, and rejecting a medication name takes that medication out. A finding that rests on a value nobody has reviewed yet says so.
+
+**The rules are illustrative.** The limits and pairs are simplified from public drug labeling so the engine has something real to check. No clinician has signed them off, and a finding is evidence for a person, not a decision. A rule can only see what was extracted: the hypertension packet has hydrochlorothiazide and chlorthalidone, two drugs from one class, but the chlorthalidone line is the one the offline parser misses, so MED-002 stays silent there.
+
+![Medication rules panel with a duplicate-class flag and its two source pages](docs/review-rules.png)
+
 ## Cost per case
 
 Every extraction records input tokens, output tokens, and an estimated dollar amount. The prices are the on-demand list prices in `config/pricing.yaml` (checked 2026-12-13). They exclude prompt caching, batch discounts, and regional multipliers. **They are estimates, not invoices.** An unknown model is left unpriced rather than guessed.
@@ -135,7 +173,7 @@ A live run replaces the character estimate with the provider's token counts and 
 
 The UI is a Vite + React + TypeScript frontend and a FastAPI backend. The page image sits next to the extracted fields. A citation scrolls the page into view and draws a highlight. On a typed page the highlight comes from the PDF text layer. On a scanned page it comes from the word boxes saved at extract time.
 
-Decisions are stored in `data/review/` (gitignored) and appended to an audit log, shown as the change history: reviewer, time, medication, field, old value, new value. The original `extraction.json` is not overwritten. There is no login. The reviewer name is a header you set in the page.
+Decisions are stored in `data/review/` (gitignored) and appended to an audit log, shown as the change history: reviewer, time, medication, field, old value, new value. The original `extraction.json` is not overwritten. The reviewer name is the signed-in account. A request cannot supply a different one.
 
 Each value carries two separate statuses:
 
@@ -158,7 +196,8 @@ The screen is written for claims adjusters and nurse or physician reviewers. Eac
 
 How it is laid out:
 
-- **What needs a person comes first.** The packet list puts packets with flagged values at the top and finished ones at the bottom, with a check mark. Inside a packet, flagged medications are listed first and open. Clean medications are one line each, with **Show details** for the five values.
+- **What needs a person comes first.** The packet list puts packets with flagged values or rule flags at the top and finished ones at the bottom, with a check mark. Inside a packet, flagged medications are listed first and open. Clean medications are one line each, with **Show details** for the five values.
+- **Roles.** Only an account that may review sees the buttons that change values. Other roles get the same layout, read-only. Bulk confirm and undo go through the decisions endpoint one value at a time, so its role check covers them.
 - **A flagged value always gets its own decision.** The one-click confirm buttons skip flagged values, and the packet-level button only appears once none are left.
 - **A packet is finished** when every value has been confirmed, changed, or marked wrong. `GET /api/cases` reports the count still waiting as `unconfirmed`.
 - **Undo** puts a value back to what the extractor produced, flag included. It is a decision action (`undo`) on the same endpoint as the others, and it is written to the change history.
@@ -174,6 +213,18 @@ The colors are a cool, calm set: a soft blue-gray page, white cards, a navy pack
 
 ![Narrow layout with the cited page in view](docs/review-mobile.png)
 
+### Sign-in, roles, and the access log
+
+Every API route except `/api/health` and `/api/login` needs a session.
+
+- **Accounts** are in `config/users.yaml`, each with a scrypt password hash and one role. `python -m medextract hash-password` makes a hash. Point `MEDEXTRACT_USERS` at another file to use your own accounts.
+- **Sessions** are a signed cookie that expires after 8 hours. It is HttpOnly and SameSite=Strict. Set `MEDEXTRACT_SECRET` to keep sessions across a restart, and `MEDEXTRACT_COOKIE_SECURE=1` when serving over HTTPS. Removing an account from the file ends its session on the next request.
+- **Roles** are checked on the server. An adjuster or admin who posts a correction gets a 403, and the screen hides the edit buttons for them.
+- **Failed sign-ins**: five in five minutes locks that username until the window passes. A wrong password and an unknown username return the same answer.
+- **Access log**: `data/review/access.jsonl` records every sign-in, failed sign-in, refusal, case opened, and page image served, with the user, role, and time. Page images are sent with `Cache-Control: no-store`, so each look at a page is a request and a log line. The `admin` role reads the log on screen or from `GET /api/access-log`.
+
+This is access control for a demo. The limitations section lists what it leaves out.
+
 ### Under load and bad input
 
 - Review, extraction, and OCR files are written to a temp file and renamed, so a read during a save never sees half a file.
@@ -181,18 +232,19 @@ The colors are a cool, calm set: a soft blue-gray page, white cards, a navy pack
 - Edit values and highlight queries are capped at 500 characters. Longer input gets a 422. A page outside the document gets a 404.
 - A failed save shows a message in the review column. A save that returns after you switched cases is ignored.
 
-With 48 clients at once mixing page renders, highlight lookups, saves, and reads, 3,000 requests returned no errors at about 160 requests per second. That is one run on one development container, not a capacity figure.
+With 48 signed-in clients at once mixing page renders, highlight lookups, saves, and reads, 3,024 requests returned no errors at about 190 requests per second, and each view was written to the access log. That is one run on one development container, not a capacity figure.
 
 ## Tests and CI
 
 ```bash
+make rules     # apply the written medication rules
 make test      # pytest
 make lint      # ruff
 make typecheck # tsc
 npm --prefix frontend test
 ```
 
-`tests/test_hardening.py` covers concurrent saves and reads, oversized and out-of-range input, a damaged audit line, and a cut-off or refused model reply. The live providers are tested with stubbed clients. No test calls a real API.
+`tests/test_clinical_rules.py` covers each rule type, the page evidence on every finding, and the three flags above. `tests/test_auth.py` covers sign-in, lockout, session expiry and tampering, what each role is refused, and the access log. `tests/test_hardening.py` covers concurrent saves and reads, oversized and out-of-range input, a damaged audit line, and a cut-off or refused model reply. The live providers are tested with stubbed clients. No test calls a real API.
 
 GitHub Actions (`.github/workflows/ci.yml`) installs Tesseract, runs ruff and pytest, runs the offline extract and eval, then typechecks and tests the frontend.
 
@@ -208,8 +260,9 @@ Regenerating changes pixels, so OCR of the scans can move. Re-read the eval repo
 ## Limitations
 
 - **Synthetic data only.** These are not real patients. Do not upload protected health information.
-- **Not a HIPAA product.** There is no access control, no encryption story, no audit of who viewed a file, and no business associate agreement. The review API trusts the `X-Reviewer` header.
-- **One local server process.** Saves are serialized by a lock inside the process. With more than one worker process, two reviewers' saves can overwrite each other. `docker compose up` publishes port 8000 on every network interface of the host, with no login, so keep it on a network you trust.
+- **Not a HIPAA product.** It has sign-in, three roles, an edit audit log, and a view log, and that is all. The committed accounts use the passwords printed above. There is no multi-factor sign-in, no password policy, no account management screen, and no business associate agreement. Nothing is encrypted at rest: PDFs, extractions, and both logs are plain files, and the logs are append-only by convention, not tamper-evident. Transport encryption is whatever you put in front of the server.
+- **One local server process.** Saves are serialized by a lock inside the process. With more than one worker process, two reviewers' saves can overwrite each other. `docker compose up` publishes port 8000 on every network interface of the host over plain HTTP, with the published demo passwords, so keep it on a network you trust. The failed sign-in lock is also held in one process.
+- **The medication rules are a demonstration.** Five rules with simplified limits, not a formulary or a utilization-review policy. They miss anything the extractor missed.
 - **Not for clinical use.** A miss or a wrong dose is possible. The chlorthalidone line is missed on purpose by the rules, because the dose is spelled out. A medication that is never extracted does not appear on the review screen. The eval is how you see those misses.
 - **The committed scores are the offline parser plus Tesseract**, not a live Claude or OpenAI run. A live model can do better or worse. This repo does not claim a clinical accuracy number.
 - **The scans are clean.** They are slightly skewed and lightly noised so Tesseract can still read them. A phone photo, a stamp across the dose, or a worse resolution would score lower. The perfect scanned F1 is a property of these files, not of OCR in general.
@@ -222,13 +275,13 @@ Regenerating changes pixels, so OCR of the scans can move. Re-read the eval repo
 ## Layout
 
 ```
-src/medextract/     pipeline, providers, API
+src/medextract/     pipeline, providers, rule engine, API
 frontend/           review UI
 scripts/            sample generator and the dev server script
 tests/              pytest suite
 data/samples/       committed synthetic PDFs
 data/ground_truth/  hand labels
-config/             model names and the price table
+config/             model names, the price table, the medication rules, and demo accounts
 schema/             JSON Schema for an extraction
 reports/            committed offline eval
 docs/               screenshots of the review UI

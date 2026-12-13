@@ -47,9 +47,10 @@ export function isFinished(item: CaseSummary): boolean {
   return item.extracted && item.unconfirmed === 0;
 }
 
-// Packets that need a person first, finished ones last.
+// Packets with a flagged value or a rule flag first, finished ones last.
 export function worklist(cases: CaseSummary[]): CaseSummary[] {
-  const rank = (item: CaseSummary) => (isFinished(item) ? 2 : item.needs_review > 0 ? 0 : 1);
+  const rank = (item: CaseSummary) =>
+    isFinished(item) ? 2 : item.needs_review > 0 || item.rule_flags > 0 ? 0 : 1;
   return cases
     .map((item, index) => ({ item, index }))
     .sort((a, b) => rank(a.item) - rank(b.item) || a.index - b.index)

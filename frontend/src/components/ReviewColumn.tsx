@@ -21,11 +21,13 @@ import type {
   CaseSummary,
   Decision,
   DecisionAction,
+  Evidence,
   FieldKey,
   FieldValue,
   Medication,
 } from "../types";
 import { FIELD_KEYS } from "../types";
+import { Findings } from "./Findings";
 
 interface Props {
   detail: CaseDetail;
@@ -33,7 +35,10 @@ interface Props {
   selectedField: FieldKey | null;
   // The next packet that still needs work, if there is one.
   next: CaseSummary | null;
+  // False for a role that may read but not change values.
+  canReview: boolean;
   onFocus: (medication: Medication, field: FieldKey, scroll?: boolean) => void;
+  onEvidence: (evidence: Evidence) => void;
   onDecide: (
     medicationId: string,
     field: FieldKey,
@@ -50,7 +55,9 @@ export function ReviewColumn({
   selectedId,
   selectedField,
   next,
+  canReview,
   onFocus,
+  onEvidence,
   onDecide,
   onDecideMany,
   onNext,
@@ -74,6 +81,7 @@ export function ReviewColumn({
   );
 
   const flagged = medications.reduce((sum, item) => sum + flaggedFields(item).length, 0);
+  const ruleFlags = detail.findings.flag_count;
   const waiting = medications.reduce((sum, item) => sum + pendingFields(item).length, 0);
 
   async function run(task: () => Promise<void>) {
@@ -117,7 +125,19 @@ export function ReviewColumn({
       {failure ? <div className="banner bad">Not saved: {failure}</div> : null}
 
       <section className="todo" aria-live="polite">
-        {flagged > 0 ? (
+        {!canReview ? (
+          <>
+            <h3>You can read this packet</h3>
+            <p>
+              {flagged > 0
+                ? `${flagged} ${flagged === 1 ? "value is" : "values are"} waiting for a clinical reviewer. They are listed first.`
+                : waiting > 0
+                  ? "Nothing is flagged. A clinical reviewer has not confirmed it yet."
+                  : "A clinical reviewer has confirmed every value."}{" "}
+              Your role cannot change values.
+            </p>
+          </>
+        ) : flagged > 0 ? (
           <>
             <h3>
               {flagged} {flagged === 1 ? "value needs" : "values need"} your attention
@@ -130,8 +150,13 @@ export function ReviewColumn({
           </>
         ) : waiting > 0 ? (
           <>
-            <h3>Nothing is flagged</h3>
-            <p>Check the medications against the page. If they look right, confirm them all.</p>
+            <h3>{ruleFlags > 0 ? "No values are flagged" : "Nothing is flagged"}</h3>
+            <p>
+              {ruleFlags > 0
+                ? `Read the ${ruleFlags === 1 ? "rule flag" : `${ruleFlags} rule flags`} below first. `
+                : ""}
+              Check the medications against the page. If they look right, confirm them all.
+            </p>
             <button
               type="button"
               className="btn primary big"
@@ -159,6 +184,8 @@ export function ReviewColumn({
           </>
         )}
       </section>
+
+      <Findings findings={detail.findings} onEvidence={onEvidence} />
 
       {medications.map((medication) => {
         const state = medState(medication);
@@ -196,7 +223,7 @@ export function ReviewColumn({
               <span className={STATE_PILL[state].className}>{STATE_PILL[state].label}</span>
             </div>
             <div className="med-actions">
-              {toConfirm.length > 0 ? (
+              {canReview && toConfirm.length > 0 ? (
                 <button
                   type="button"
                   className="btn primary"
@@ -206,7 +233,7 @@ export function ReviewColumn({
                   {state === "attention" ? "Confirm the other values" : "Confirm"}
                 </button>
               ) : null}
-              {state === "confirmed" && toUndo.length > 0 ? (
+              {canReview && state === "confirmed" && toUndo.length > 0 ? (
                 <button
                   type="button"
                   className="btn quiet"
@@ -294,7 +321,7 @@ export function ReviewColumn({
                         {cell.review_required && cell.reasons.length > 0 ? (
                           <div className="reasons">{cell.reasons.map(sentence).join(" ")}</div>
                         ) : null}
-                        {editing ? null : (
+                        {editing || !canReview ? null : (
                           <div className="actions">
                             {fieldActions(cell).map((item) => (
                               <button
@@ -349,7 +376,7 @@ export function ReviewColumn({
       <div className="audit">
         <div className="med-head">
           <h3>Change history</h3>
-          {confirmReset ? null : (
+          {confirmReset || !canReview ? null : (
             <button
               type="button"
               className="btn quiet"

@@ -1,7 +1,14 @@
-import type { CaseDetail, CaseSummary, Decision, Rect } from "./types";
+import type { AccessEntry, CaseDetail, CaseSummary, Decision, Rect, User } from "./types";
+
+// Thrown when the session is missing or has expired, so the app can show the
+// sign-in form instead of an error banner.
+export class SignedOutError extends Error {}
 
 async function read<T>(response: Response): Promise<T> {
   if (!response.ok) {
+    if (response.status === 401 && !response.url.endsWith("/api/login")) {
+      throw new SignedOutError("Sign in to continue");
+    }
     let detail = response.statusText;
     try {
       const body = (await response.json()) as { detail?: string };
@@ -12,6 +19,29 @@ async function read<T>(response: Response): Promise<T> {
     throw new Error(detail || "Request failed");
   }
   return (await response.json()) as T;
+}
+
+export async function fetchMe(): Promise<User> {
+  return (await read<{ user: User }>(await fetch("/api/me"))).user;
+}
+
+export async function login(username: string, password: string): Promise<User> {
+  const body = await read<{ user: User }>(
+    await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password }),
+    }),
+  );
+  return body.user;
+}
+
+export async function logout(): Promise<void> {
+  await fetch("/api/logout", { method: "POST" });
+}
+
+export async function fetchAccessLog(): Promise<AccessEntry[]> {
+  return (await read<{ entries: AccessEntry[] }>(await fetch("/api/access-log"))).entries;
 }
 
 export async function fetchCases(): Promise<CaseSummary[]> {
@@ -37,26 +67,17 @@ export async function locate(caseId: string, page: number, query: string): Promi
 
 export async function postDecision(
   caseId: string,
-  reviewer: string,
   body: Decision,
 ): Promise<CaseDetail> {
   return read<CaseDetail>(
     await fetch(`/api/cases/${caseId}/decisions`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Reviewer": reviewer,
-      },
-      body: JSON.stringify({ ...body, reviewer }),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
     }),
   );
 }
 
-export async function resetCase(caseId: string, reviewer: string): Promise<CaseDetail> {
-  return read<CaseDetail>(
-    await fetch(`/api/cases/${caseId}/reset`, {
-      method: "POST",
-      headers: { "X-Reviewer": reviewer },
-    }),
-  );
+export async function resetCase(caseId: string): Promise<CaseDetail> {
+  return read<CaseDetail>(await fetch(`/api/cases/${caseId}/reset`, { method: "POST" }));
 }

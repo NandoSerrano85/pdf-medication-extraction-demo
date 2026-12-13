@@ -1,19 +1,37 @@
-"""Local review API. No authentication. Do not put real patient files here."""
+"""Local review API with sign-in, roles, and an access log.
+
+Every route except health and sign-in needs a session. The demo accounts and
+their limits are described in ``medextract.auth``. Do not put real patient
+files here.
+"""
 
 from __future__ import annotations
 
 import json
+import os
 import re
 from functools import lru_cache
 from pathlib import Path
 
-from fastapi import FastAPI, Header, HTTPException, Query
+from fastapi import Cookie, Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from medextract import __version__
+from medextract.auth import (
+    COOKIE,
+    SESSION_SECONDS,
+    User,
+    UserStore,
+    issue_session,
+    log_access,
+    read_access_log,
+    read_session,
+    session_secret,
+)
+from medextract.clinical import evaluate_rules, load_rules
 from medextract.models import FIELDS, FieldName
 from medextract.paths import output_dir, repo_root, review_dir, samples_dir
 from medextract.pdftext import match_word_boxes, render_page_png, text_search_rects
@@ -23,7 +41,6 @@ from medextract.review import (
     load_for_review,
     read_audit,
     reset_review,
-    reviewer_name,
 )
 
 _CASE_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}$")
@@ -41,7 +58,11 @@ class DecisionBody(BaseModel):
     action: str = Field(pattern="^(edit|approve|reject|undo)$")
     value: str | None = Field(default=None, max_length=_MAX_TEXT)
     page: int | None = None
-    reviewer: str | None = Field(default=None, max_length=200)
+
+
+class LoginBody(BaseModel):
+    username: str = Field(min_length=1, max_length=80)
+    password: str = Field(min_length=1, max_length=200)
 
 
 def create_app(
@@ -50,6 +71,8 @@ def create_app(
     outputs: Path | None = None,
     reviews: Path | None = None,
     samples: Path | None = None,
+    users: Path | None = None,
+    secret: bytes | None = None,
 ) -> FastAPI:
     app = FastAPI(title="MedExtract review", version=__version__)
     app.add_middleware(
@@ -62,17 +85,91 @@ def create_app(
         ],
         allow_methods=["*"],
         allow_headers=["*"],
+        allow_credentials=True,
     )
     app.state.outputs = outputs or output_dir()
     app.state.reviews = reviews or review_dir()
     app.state.samples = samples or samples_dir()
+    store = UserStore(users)
+    signing_key = secret or session_secret()
+    secure_cookie = os.environ.get("MEDEXTRACT_COOKIE_SECURE", "") == "1"
+
+    def current_user(
+        session: str | None = Cookie(default=None, alias=COOKIE),
+    ) -> User:
+        username = read_session(session, signing_key)
+        user = store.get(username) if username else None
+        if user is None:
+            raise HTTPException(status_code=401, detail="Sign in to continue")
+        return user
+
+    def require(permission: str):
+        def check(user: User = Depends(current_user)) -> User:  # noqa: B008
+            if not user.can(permission):
+                log_access(
+                    app.state.reviews,
+                    action="denied",
+                    username=user.username,
+                    role=user.role,
+                    detail=permission,
+                )
+                raise HTTPException(
+                    status_code=403, detail=f"Your role ({user.role}) cannot do this"
+                )
+            return user
+
+        return check
+
+    can_view = Depends(require("view"))
+    can_review = Depends(require("review"))
+    can_read_log = Depends(require("access_log"))
+
+    @app.post("/api/login")
+    def login(body: LoginBody, response: Response) -> dict:
+        username = body.username.strip().lower()
+        if store.locked(username):
+            log_access(app.state.reviews, action="login_locked", username=username)
+            raise HTTPException(
+                status_code=429, detail="Too many failed sign-ins. Try again in a few minutes."
+            )
+        user = store.authenticate(username, body.password)
+        if user is None:
+            log_access(app.state.reviews, action="login_failed", username=username)
+            raise HTTPException(status_code=401, detail="Wrong username or password")
+        response.set_cookie(
+            COOKIE,
+            issue_session(user, signing_key),
+            max_age=SESSION_SECONDS,
+            httponly=True,
+            samesite="strict",
+            secure=secure_cookie,
+            path="/",
+        )
+        log_access(app.state.reviews, action="login", username=user.username, role=user.role)
+        return {"user": user.public()}
+
+    @app.post("/api/logout")
+    def logout(response: Response, user: User = Depends(current_user)) -> dict:  # noqa: B008
+        response.delete_cookie(COOKIE, path="/")
+        log_access(app.state.reviews, action="logout", username=user.username, role=user.role)
+        return {"ok": True}
+
+    @app.get("/api/me")
+    def me(user: User = Depends(current_user)) -> dict:  # noqa: B008
+        return {"user": user.public()}
+
+    @app.get("/api/access-log")
+    def access_log(user: User = can_read_log) -> dict:
+        del user
+        return {"entries": read_access_log(app.state.reviews)}
 
     @app.get("/api/health")
     def health() -> dict:
         return {"ok": True, "synthetic": True, "version": __version__}
 
     @app.get("/api/cases")
-    def list_cases() -> dict:
+    def list_cases(user: User = can_view) -> dict:
+        del user
         cases = []
         for case in _manifest(app.state.samples):
             case_id = case["case_id"]
@@ -86,6 +183,7 @@ def create_app(
                 "medication_count": 0,
                 "needs_review": 0,
                 "unconfirmed": 0,
+                "rule_flags": 0,
                 "mode": None,
                 "estimated_cost_usd": None,
                 "hypothetical": None,
@@ -110,6 +208,7 @@ def create_app(
                         for name in FIELDS
                         if item.field(name).human_status == "pending"
                     )
+                    summary["rule_flags"] = evaluate_rules(extraction)["flag_count"]
                     summary["mode"] = extraction.mode
                     summary["estimated_cost_usd"] = extraction.usage.estimated_cost_usd
                     summary["hypothetical"] = extraction.usage.hypothetical
@@ -117,7 +216,7 @@ def create_app(
         return {"synthetic": True, "cases": cases}
 
     @app.get("/api/cases/{case_id}")
-    def get_case(case_id: str) -> dict:
+    def get_case(case_id: str, user: User = can_view) -> dict:
         _check_id(case_id)
         meta = _case_meta(app.state.samples, case_id)
         try:
@@ -126,16 +225,43 @@ def create_app(
             )
         except FileNotFoundError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+        log_access(
+            app.state.reviews,
+            action="view_case",
+            username=user.username,
+            role=user.role,
+            case_id=case_id,
+        )
         return {
             "title": meta.get("title") or case_id,
             "summary": meta.get("summary") or "",
             "review_stale": stale,
             "audit": _audit_payload(case_id, app.state.reviews),
+            "findings": evaluate_rules(extraction),
             "extraction": extraction.model_dump(mode="json"),
         }
 
+    @app.get("/api/rules")
+    def rules(user: User = can_view) -> dict:
+        del user
+        book = load_rules()
+        return {
+            "version": book["version"],
+            "note": "Illustrative rules on synthetic records. Not clinical guidance.",
+            "rules": [
+                {
+                    "id": rule["id"],
+                    "type": rule["type"],
+                    "title": rule["title"],
+                    "severity": rule.get("severity", "medium"),
+                    "text": " ".join(str(rule.get("text", "")).split()),
+                }
+                for rule in book["rules"]
+            ],
+        }
+
     @app.get("/api/cases/{case_id}/pages/{page_number}.png")
-    def page_png(case_id: str, page_number: int) -> Response:
+    def page_png(case_id: str, page_number: int, user: User = can_view) -> Response:
         _check_id(case_id)
         pdf = _pdf_for(app.state.samples, case_id)
         _check_page(case_id, page_number, app.state.outputs)
@@ -143,10 +269,30 @@ def create_app(
             blob = _cached_png(str(pdf), page_number, pdf.stat().st_mtime)
         except (IndexError, ValueError) as exc:
             raise HTTPException(status_code=404, detail="Page not found") from exc
-        return Response(content=blob, media_type="image/png")
+        log_access(
+            app.state.reviews,
+            action="view_page",
+            username=user.username,
+            role=user.role,
+            case_id=case_id,
+            page=page_number,
+        )
+        # no-store keeps page images out of the browser's disk cache, and it
+        # means every look at a page reaches the access log.
+        return Response(
+            content=blob,
+            media_type="image/png",
+            headers={"Cache-Control": "private, no-store"},
+        )
 
     @app.get("/api/cases/{case_id}/locate")
-    def locate(case_id: str, page: int, q: str = Query("", max_length=_MAX_TEXT)) -> dict:
+    def locate(
+        case_id: str,
+        page: int,
+        q: str = Query("", max_length=_MAX_TEXT),
+        user: User = can_view,
+    ) -> dict:
+        del user
         _check_id(case_id)
         pdf = _pdf_for(app.state.samples, case_id)
         _check_page(case_id, page, app.state.outputs)
@@ -164,12 +310,11 @@ def create_app(
     def decide(
         case_id: str,
         body: DecisionBody,
-        x_reviewer: str | None = Header(default=None),
+        user: User = can_review,
     ) -> dict:
         _check_id(case_id)
         if body.field not in FIELDS:
             raise HTTPException(status_code=400, detail="Unknown field")
-        reviewer = reviewer_name(body.reviewer or x_reviewer)
         try:
             extraction, event = apply_decision(
                 case_id,
@@ -178,7 +323,7 @@ def create_app(
                 action=body.action,
                 value=body.value,
                 page=body.page,
-                reviewer=reviewer,
+                reviewer=user.username,
                 outputs=app.state.outputs,
                 reviews=app.state.reviews,
             )
@@ -195,16 +340,17 @@ def create_app(
             "review_stale": False,
             "audit": _audit_payload(case_id, app.state.reviews),
             "event": event.model_dump(mode="json"),
+            "findings": evaluate_rules(extraction),
             "extraction": extraction.model_dump(mode="json"),
         }
 
     @app.post("/api/cases/{case_id}/reset")
-    def reset(case_id: str, x_reviewer: str | None = Header(default=None)) -> dict:
+    def reset(case_id: str, user: User = can_review) -> dict:
         _check_id(case_id)
         try:
             extraction = reset_review(
                 case_id,
-                reviewer=reviewer_name(x_reviewer),
+                reviewer=user.username,
                 outputs=app.state.outputs,
                 reviews=app.state.reviews,
             )
@@ -216,6 +362,7 @@ def create_app(
             "summary": meta.get("summary") or "",
             "review_stale": False,
             "audit": _audit_payload(case_id, app.state.reviews),
+            "findings": evaluate_rules(extraction),
             "extraction": extraction.model_dump(mode="json"),
         }
 

@@ -42,6 +42,7 @@ function summary(case_id: string, over: Partial<CaseSummary> = {}): CaseSummary 
     medication_count: 2,
     needs_review: 0,
     unconfirmed: 10,
+    rule_flags: 0,
     mode: "offline",
     estimated_cost_usd: 0.01,
     hypothetical: true,
@@ -88,10 +89,17 @@ describe("review helpers", () => {
       summary("done", { unconfirmed: 0 }),
       summary("flagged", { needs_review: 1 }),
       summary("missing", { extracted: false, unconfirmed: 0 }),
+      summary("rule", { rule_flags: 1 }),
     ];
-    expect(worklist(cases).map((item) => item.case_id)).toEqual(["flagged", "clean", "missing", "done"]);
+    expect(worklist(cases).map((item) => item.case_id)).toEqual([
+      "flagged",
+      "rule",
+      "clean",
+      "missing",
+      "done",
+    ]);
     expect(nextCase(cases, "clean")?.case_id).toBe("flagged");
-    expect(nextCase(cases, "flagged")?.case_id).toBe("clean");
+    expect(nextCase(cases, "flagged")?.case_id).toBe("rule");
     expect(nextCase([summary("only")], "only")).toBeNull();
   });
 

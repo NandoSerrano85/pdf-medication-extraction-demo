@@ -1,5 +1,16 @@
-import { useEffect, useRef, useState } from "react";
-import { fetchCase, fetchCases, locate, postDecision, resetCase } from "./api";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  fetchCase,
+  fetchCases,
+  fetchMe,
+  locate,
+  logout,
+  postDecision,
+  resetCase,
+  SignedOutError,
+} from "./api";
+import { AccessLog } from "./components/AccessLog";
+import { Login } from "./components/Login";
 import { PageView } from "./components/PageView";
 import { ReviewColumn } from "./components/ReviewColumn";
 import { attentionFirst, isFinished, nextCase, worklist } from "./lib/review";
@@ -8,9 +19,11 @@ import type {
   CaseSummary,
   Decision,
   DecisionAction,
+  Evidence,
   FieldKey,
   Medication,
   Rect,
+  User,
 } from "./types";
 import { FIELD_KEYS } from "./types";
 
@@ -18,9 +31,8 @@ export function App() {
   const [cases, setCases] = useState<CaseSummary[]>([]);
   const [caseId, setCaseId] = useState<string | null>(null);
   const [detail, setDetail] = useState<CaseDetail | null>(null);
-  const [reviewer, setReviewer] = useState(
-    () => localStorage.getItem("medextract-reviewer") || "demo-reviewer",
-  );
+  // undefined while the session is being checked, null when signed out.
+  const [user, setUser] = useState<User | null | undefined>(undefined);
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedField, setSelectedField] = useState<FieldKey | null>(null);
@@ -34,21 +46,46 @@ export function App() {
   const currentCase = useRef<string | null>(null);
   currentCase.current = caseId;
 
+  function fail(err: Error) {
+    if (err instanceof SignedOutError) setUser(null);
+    else setError(err.message || "The review service is not answering");
+  }
+
   useEffect(() => {
+    fetchMe()
+      .then(setUser)
+      .catch((err: Error) => {
+        setUser(null);
+        if (!(err instanceof SignedOutError)) setError(err.message);
+      });
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    setLoading(true);
+    setError(null);
     fetchCases()
       .then((rows) => {
         // Sorted once, so the list does not move under you while you work.
         const sorted = worklist(rows);
         setCases(sorted);
         const first = sorted.find((row) => row.extracted) || sorted[0];
-        if (first) setCaseId(first.case_id);
+        setCaseId((current) => current || first?.case_id || null);
       })
-      .catch(() => setError("The review service is not answering"))
+      .catch(fail)
       .finally(() => setLoading(false));
-  }, []);
+  }, [user]);
+
+  async function signOut() {
+    await logout();
+    setUser(null);
+    setDetail(null);
+    setCases([]);
+    setCaseId(null);
+  }
 
   useEffect(() => {
-    if (!caseId) return;
+    if (!caseId || !user) return;
     let cancel = false;
     setError(null);
     setRects([]);
@@ -64,12 +101,12 @@ export function App() {
         setSnippet(first?.medication_name.source_text || first?.source_text || "");
       })
       .catch((err: Error) => {
-        if (!cancel) setError(err.message);
+        if (!cancel) fail(err);
       });
     return () => {
       cancel = true;
     };
-  }, [caseId]);
+  }, [caseId, user]);
 
   useEffect(() => {
     if (!caseId || !snippet) {
@@ -115,6 +152,15 @@ export function App() {
     else if (medication.source_page) setPage(medication.source_page);
   }
 
+  function focusEvidence(evidence: Evidence) {
+    if (!evidence.page) return;
+    setSelectedId(evidence.medication_id);
+    setSelectedField(evidence.medication_id ? "medication_name" : null);
+    setSnippet(evidence.source_text);
+    setJump((value) => value + 1);
+    setPage(evidence.page);
+  }
+
   async function decide(
     medicationId: string,
     field: FieldKey,
@@ -125,14 +171,15 @@ export function App() {
   }
 
   // One request per value, in order, through the same endpoint a single
-  // decision uses. If one fails, the ones already saved still show.
+  // decision uses, so the same sign-in and role checks apply. If one fails,
+  // the ones already saved still show.
   async function decideMany(decisions: Decision[]) {
     if (!caseId) return;
     const target = caseId;
     let saved: CaseDetail | null = null;
     try {
       for (const decision of decisions) {
-        saved = await postDecision(target, reviewer, decision);
+        saved = await postDecision(target, decision);
       }
     } finally {
       if (saved) applySaved(target, saved);
@@ -146,7 +193,7 @@ export function App() {
 
   async function reset() {
     if (!caseId) return;
-    applySaved(caseId, await resetCase(caseId, reviewer));
+    applySaved(caseId, await resetCase(caseId));
   }
 
   function applySaved(savedCase: string, next: CaseDetail) {
@@ -156,6 +203,7 @@ export function App() {
           ? {
               ...row,
               needs_review: next.extraction.medications.filter((item) => item.review_required).length,
+              rule_flags: next.findings.flag_count,
               unconfirmed: next.extraction.medications.reduce(
                 (sum, item) =>
                   sum + FIELD_KEYS.filter((field) => item[field].human_status === "pending").length,
@@ -169,6 +217,13 @@ export function App() {
   }
 
   const pageMeta = detail?.extraction.pages.find((item) => item.page === page);
+  // A fresh image URL for every look at a page, so the browser asks the server
+  // each time and the view reaches the access log.
+  const viewStamp = useMemo(() => `${Date.now()}`, [caseId, page, user?.username]);
+
+  if (user === undefined) return <div className="login" />;
+  if (user === null) return <Login onSignedIn={setUser} />;
+  const canReview = user.permissions.includes("review");
 
   return (
     <div className="app">
@@ -203,17 +258,14 @@ export function App() {
             <h2>{detail?.title || "Review"}</h2>
             <p className="summary">{detail?.summary}</p>
           </div>
-          <label className="reviewer">
-            Reviewer
-            <input
-              value={reviewer}
-              maxLength={40}
-              onChange={(event) => {
-                setReviewer(event.target.value);
-                localStorage.setItem("medextract-reviewer", event.target.value);
-              }}
-            />
-          </label>
+          <div className="reviewer">
+            Signed in as
+            <strong>{user.name}</strong>
+            <span className="pill">{user.role}</span>
+            <button type="button" className="btn" onClick={signOut}>
+              Sign out
+            </button>
+          </div>
         </div>
         {error ? (
           <div className="banner bad">
@@ -235,7 +287,7 @@ export function App() {
         {detail && caseId ? (
           <PageView
             caseId={caseId}
-            stamp={detail.extraction.mode}
+            stamp={viewStamp}
             page={page}
             pageCount={detail.extraction.page_count}
             kind={pageMeta?.kind || "text"}
@@ -259,6 +311,7 @@ export function App() {
             ↓ Back to the medications
           </button>
         ) : null}
+        {user.permissions.includes("access_log") ? <AccessLog refreshKey={`${caseId}-${page}`} /> : null}
         {detail?.extraction.warnings.length ? (
           <div className="banner">
             {detail.extraction.warnings.join(" ")}
@@ -274,6 +327,8 @@ export function App() {
           selectedField={selectedField}
           next={nextCase(cases, caseId)}
           onFocus={focus}
+          onEvidence={focusEvidence}
+          canReview={canReview}
           onDecide={decide}
           onDecideMany={decideMany}
           onNext={openNext}
@@ -289,9 +344,12 @@ export function App() {
 function caseLine(item: CaseSummary): string {
   if (!item.extracted) return "Not processed yet";
   const count = `${item.medication_count} ${item.medication_count === 1 ? "medication" : "medications"}`;
+  const rules = item.rule_flags
+    ? ` · ${item.rule_flags} rule ${item.rule_flags === 1 ? "flag" : "flags"}`
+    : "";
   if (item.needs_review) {
-    return `${count} · ${item.needs_review} ${item.needs_review === 1 ? "needs" : "need"} attention`;
+    return `${count} · ${item.needs_review} ${item.needs_review === 1 ? "needs" : "need"} attention${rules}`;
   }
-  if (isFinished(item)) return `✓ Finished · ${count}`;
-  return `${count} · ready to confirm`;
+  if (isFinished(item)) return `✓ Finished · ${count}${rules}`;
+  return `${count} · ready to confirm${rules}`;
 }
