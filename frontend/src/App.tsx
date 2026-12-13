@@ -1,17 +1,27 @@
-import { useEffect, useRef, useState } from "react";
-import { fetchCase, fetchCases, locate, postDecision, resetCase } from "./api";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  fetchCase,
+  fetchCases,
+  fetchMe,
+  locate,
+  logout,
+  postDecision,
+  resetCase,
+  SignedOutError,
+} from "./api";
+import { AccessLog } from "./components/AccessLog";
+import { Login } from "./components/Login";
 import { PageView } from "./components/PageView";
 import { ReviewColumn } from "./components/ReviewColumn";
 import { formatUsd } from "./lib/format";
-import type { CaseDetail, CaseSummary, Evidence, FieldKey, Medication, Rect } from "./types";
+import type { CaseDetail, CaseSummary, Evidence, FieldKey, Medication, Rect, User } from "./types";
 
 export function App() {
   const [cases, setCases] = useState<CaseSummary[]>([]);
   const [caseId, setCaseId] = useState<string | null>(null);
   const [detail, setDetail] = useState<CaseDetail | null>(null);
-  const [reviewer, setReviewer] = useState(
-    () => localStorage.getItem("medextract-reviewer") || "demo-reviewer",
-  );
+  // undefined while the session is being checked, null when signed out.
+  const [user, setUser] = useState<User | null | undefined>(undefined);
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedField, setSelectedField] = useState<FieldKey | null>(null);
@@ -25,18 +35,43 @@ export function App() {
   const currentCase = useRef<string | null>(null);
   currentCase.current = caseId;
 
+  function fail(err: Error) {
+    if (err instanceof SignedOutError) setUser(null);
+    else setError(err.message || "The review API is not running.");
+  }
+
   useEffect(() => {
-    fetchCases()
-      .then((rows) => {
-        setCases(rows);
-        if (rows[0]) setCaseId(rows[0].case_id);
-      })
-      .catch((err: Error) => setError(err.message || "The review API is not running."))
-      .finally(() => setLoading(false));
+    fetchMe()
+      .then(setUser)
+      .catch((err: Error) => {
+        setUser(null);
+        if (!(err instanceof SignedOutError)) setError(err.message);
+      });
   }, []);
 
   useEffect(() => {
-    if (!caseId) return;
+    if (!user) return;
+    setLoading(true);
+    setError(null);
+    fetchCases()
+      .then((rows) => {
+        setCases(rows);
+        setCaseId((current) => current || rows[0]?.case_id || null);
+      })
+      .catch(fail)
+      .finally(() => setLoading(false));
+  }, [user]);
+
+  async function signOut() {
+    await logout();
+    setUser(null);
+    setDetail(null);
+    setCases([]);
+    setCaseId(null);
+  }
+
+  useEffect(() => {
+    if (!caseId || !user) return;
     let cancel = false;
     setError(null);
     setRects([]);
@@ -52,12 +87,12 @@ export function App() {
         setSnippet(first?.medication_name.source_text || first?.source_text || "");
       })
       .catch((err: Error) => {
-        if (!cancel) setError(err.message);
+        if (!cancel) fail(err);
       });
     return () => {
       cancel = true;
     };
-  }, [caseId]);
+  }, [caseId, user]);
 
   useEffect(() => {
     if (!caseId || !snippet) {
@@ -118,7 +153,7 @@ export function App() {
     value?: string,
   ) {
     if (!caseId) return;
-    const next = await postDecision(caseId, reviewer, {
+    const next = await postDecision(caseId, {
       medication_id: medicationId,
       field,
       action,
@@ -129,7 +164,7 @@ export function App() {
 
   async function reset() {
     if (!caseId) return;
-    applySaved(caseId, await resetCase(caseId, reviewer));
+    applySaved(caseId, await resetCase(caseId));
   }
 
   function applySaved(savedCase: string, next: CaseDetail) {
@@ -148,6 +183,13 @@ export function App() {
   }
 
   const pageMeta = detail?.extraction.pages.find((item) => item.page === page);
+  // A fresh image URL for every look at a page, so the browser asks the server
+  // each time and the view reaches the access log.
+  const viewStamp = useMemo(() => `${Date.now()}`, [caseId, page, user?.username]);
+
+  if (user === undefined) return <div className="login" />;
+  if (user === null) return <Login onSignedIn={setUser} />;
+  const canReview = user.permissions.includes("review");
 
   return (
     <div className="app">
@@ -189,17 +231,14 @@ export function App() {
             <h2>{detail?.title || "Review"}</h2>
             <p className="summary">{detail?.summary}</p>
           </div>
-          <label className="reviewer">
-            Reviewer
-            <input
-              value={reviewer}
-              maxLength={40}
-              onChange={(event) => {
-                setReviewer(event.target.value);
-                localStorage.setItem("medextract-reviewer", event.target.value);
-              }}
-            />
-          </label>
+          <div className="reviewer">
+            Signed in as
+            <strong>{user.name}</strong>
+            <span className="pill">{user.role}</span>
+            <button type="button" className="mini" onClick={signOut}>
+              Sign out
+            </button>
+          </div>
         </div>
         {error ? <div className="banner bad">{error}. Start the API with make serve.</div> : null}
         {detail?.review_stale ? (
@@ -214,7 +253,7 @@ export function App() {
         {detail && caseId ? (
           <PageView
             caseId={caseId}
-            stamp={detail.extraction.mode}
+            stamp={viewStamp}
             page={page}
             pageCount={detail.extraction.page_count}
             kind={pageMeta?.kind || "text"}
@@ -225,6 +264,7 @@ export function App() {
             onPage={setPage}
           />
         ) : null}
+        {user.permissions.includes("access_log") ? <AccessLog refreshKey={`${caseId}-${page}`} /> : null}
         {detail?.extraction.warnings.length ? (
           <div className="banner">
             {detail.extraction.warnings.join(" ")}
@@ -240,6 +280,7 @@ export function App() {
           selectedField={selectedField}
           onFocus={focus}
           onEvidence={focusEvidence}
+          canReview={canReview}
           onDecide={decide}
           onReset={reset}
         />

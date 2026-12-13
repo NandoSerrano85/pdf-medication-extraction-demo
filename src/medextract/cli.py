@@ -45,6 +45,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     rules_cmd.add_argument("--case", type=str, default="", help="One case id (default: all)")
 
+    sub.add_parser("hash-password", help="Make a password hash for config/users.yaml")
+
     serve = sub.add_parser("serve", help="Run the review API")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
@@ -57,6 +59,8 @@ def main(argv: list[str] | None = None) -> int:
             return _eval(args)
         if args.command == "rules":
             return _rules(args)
+        if args.command == "hash-password":
+            return _hash_password()
         if args.command == "serve":
             return _serve(args)
     except (RuntimeError, FileNotFoundError, ValueError) as exc:
@@ -136,6 +140,22 @@ def _rules(args: argparse.Namespace) -> int:
                 f"({pages}){waiting}"
             )
     print("Illustrative rules on synthetic records. A finding is not a decision.")
+    return 0
+
+
+def _hash_password() -> int:
+    import getpass
+
+    from medextract.auth import hash_password
+
+    password = getpass.getpass("Password: ")
+    if len(password) < 10:
+        print("error: use at least 10 characters", file=sys.stderr)
+        return 1
+    if getpass.getpass("Again: ") != password:
+        print("error: the two entries differ", file=sys.stderr)
+        return 1
+    print(hash_password(password))
     return 0
 
 

@@ -17,6 +17,7 @@ interface Props {
     value?: string,
   ) => Promise<void>;
   onReset: () => Promise<void>;
+  canReview: boolean;
 }
 
 export function ReviewColumn({
@@ -27,6 +28,7 @@ export function ReviewColumn({
   onEvidence,
   onDecide,
   onReset,
+  canReview,
 }: Props) {
   const { extraction } = detail;
   const usage = extraction.usage;
@@ -49,6 +51,9 @@ export function ReviewColumn({
   return (
     <aside className="review">
       {failure ? <div className="banner bad">Not saved: {failure}</div> : null}
+      {canReview ? null : (
+        <div className="banner neutral">Read-only. Your role cannot change extracted values.</div>
+      )}
       <div className="cost">
         <div>
           <span>{usage.hypothetical ? "Hypothetical cost" : "Estimated cost"}</span>
@@ -124,7 +129,7 @@ export function ReviewColumn({
                   ) : null}
                   <span className={statusClass(cell.human_status)}>{cell.human_status}</span>
                   {cell.reasons.length > 0 ? <div className="reasons">{cell.reasons.join("; ")}</div> : null}
-                  {editing ? null : (
+                  {editing || !canReview ? null : (
                   <div className="actions">
                     <button
                       type="button"
@@ -168,9 +173,11 @@ export function ReviewColumn({
       <div className="audit">
         <div className="med-head">
           <h3>Audit log</h3>
-          <button type="button" className="mini" disabled={busy} onClick={() => run(onReset)}>
-            Reset edits
-          </button>
+          {canReview ? (
+            <button type="button" className="mini" disabled={busy} onClick={() => run(onReset)}>
+              Reset edits
+            </button>
+          ) : null}
         </div>
         {detail.audit.length === 0 ? (
           <p className="empty">No corrections yet. Edits, approvals, and rejections are logged with the reviewer name and the time.</p>

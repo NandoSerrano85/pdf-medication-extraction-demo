@@ -93,6 +93,23 @@ export interface RuleFindings {
   findings: Finding[];
 }
 
+export interface User {
+  username: string;
+  name: string;
+  role: "adjuster" | "clinician" | "admin";
+  permissions: string[];
+}
+
+export interface AccessEntry {
+  ts: string;
+  user: string | null;
+  role: string | null;
+  action: string;
+  case_id: string | null;
+  page: number | null;
+  detail: string | null;
+}
+
 export interface CaseSummary {
   case_id: string;
   title: string;

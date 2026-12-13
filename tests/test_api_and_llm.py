@@ -18,7 +18,18 @@ def write_mini_pdf(path: Path) -> None:
     pdf.save()
 
 
-def _client(tmp_path: Path) -> TestClient:
+PASSWORDS = {"adjuster": "adjuster-demo", "nurse": "nurse-demo", "admin": "admin-demo"}
+
+
+def sign_in(client: TestClient, username: str) -> TestClient:
+    response = client.post(
+        "/api/login", json={"username": username, "password": PASSWORDS[username]}
+    )
+    assert response.status_code == 200, response.text
+    return client
+
+
+def _client(tmp_path: Path, user: str | None = "nurse") -> TestClient:
     pdf = tmp_path / "samples" / "mini-case.pdf"
     write_mini_pdf(pdf)
     (tmp_path / "samples" / "manifest.json").write_text(
@@ -46,7 +57,8 @@ def _client(tmp_path: Path) -> TestClient:
         reviews=tmp_path / "review",
         samples=tmp_path / "samples",
     )
-    return TestClient(app)
+    client = TestClient(app)
+    return sign_in(client, user) if user else client
 
 
 def test_review_edit_is_audited(tmp_path):
@@ -60,7 +72,7 @@ def test_review_edit_is_audited(tmp_path):
     assert med["dose"]["page"] == 1
     response = client.post(
         "/api/cases/mini-case/decisions",
-        headers={"X-Reviewer": "demo-reviewer"},
+        headers={"X-Reviewer": "someone-else"},
         json={
             "medication_id": med["id"],
             "field": "dose",
@@ -75,7 +87,8 @@ def test_review_edit_is_audited(tmp_path):
     assert updated["human_status"] == "edited"
     assert updated["page"] == 1
     audit = body["audit"][-1]
-    assert audit["reviewer"] == "demo-reviewer"
+    # The name comes from the session. A header cannot claim another one.
+    assert audit["reviewer"] == "nurse"
     assert audit["action"] == "edit"
     assert audit["old_value"] == "10 mg"
     assert audit["new_value"] == "20 mg"
