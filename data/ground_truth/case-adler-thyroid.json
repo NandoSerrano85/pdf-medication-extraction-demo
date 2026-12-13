@@ -1,0 +1,42 @@
+{
+  "case_id": "case-adler-thyroid",
+  "synthetic": true,
+  "medications": [
+    {
+      "medication_name": "levothyroxine",
+      "dose": "75 mcg",
+      "frequency": "once daily",
+      "start_date": "2019-08-14",
+      "prescriber": "Dr. Mei Laurent",
+      "source_page": 3,
+      "source_kind": "typed"
+    },
+    {
+      "medication_name": "sertraline",
+      "dose": "50 mg",
+      "frequency": "once daily",
+      "start_date": "2024-04-22",
+      "prescriber": "Dr. Mei Laurent",
+      "source_page": 3,
+      "source_kind": "typed"
+    },
+    {
+      "medication_name": "omeprazole",
+      "dose": "20 mg",
+      "frequency": "once daily",
+      "start_date": "2023-12-01",
+      "prescriber": "Dr. Mei Laurent",
+      "source_page": 3,
+      "source_kind": "typed"
+    },
+    {
+      "medication_name": "melatonin",
+      "dose": "3 mg",
+      "frequency": "at bedtime",
+      "start_date": null,
+      "prescriber": null,
+      "source_page": 4,
+      "source_kind": "typed"
+    }
+  ]
+}

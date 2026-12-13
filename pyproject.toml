@@ -1,0 +1,55 @@
+[project]
+name = "medextract"
+version = "1.0.0"
+description = "Synthetic demo: extract medications from typed and scanned PDFs with citations, review, and an accuracy eval."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "NandoSerrano85" }]
+dependencies = [
+    "pydantic>=2.6",
+    "pymupdf>=1.24",
+    "pytesseract>=0.3.13",
+    "Pillow>=10.0",
+    "reportlab>=4.0",
+    "pyyaml>=6.0",
+    "jsonschema>=4.21",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "httpx>=0.27",
+    "anthropic>=0.40",
+    "openai>=1.40",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[project.scripts]
+medextract = "medextract.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# Chart lines are the document text. Keeping each order on one source line
+# makes the packet easier to review than splitting the sentence.
+"scripts/generate_samples.py" = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

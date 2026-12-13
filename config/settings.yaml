@@ -1,0 +1,6 @@
+# Default model ids. Override with ANTHROPIC_MODEL or OPENAI_MODEL.
+# Prices for these ids live in pricing.yaml. Unknown ids still run; cost is
+# reported as unpriced.
+anthropic_model: claude-sonnet-5-5
+openai_model: gpt-4o-mini
+max_output_tokens: 4096

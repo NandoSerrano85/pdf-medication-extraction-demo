@@ -1,0 +1,25 @@
+.PHONY: demo eval test lint serve generate typecheck
+
+PYTHON ?= python
+
+demo:
+	$(PYTHON) -m medextract extract --all --provider offline
+	$(PYTHON) -m medextract eval
+
+eval:
+	$(PYTHON) -m medextract eval
+
+generate:
+	$(PYTHON) scripts/generate_samples.py
+
+test:
+	$(PYTHON) -m pytest
+
+lint:
+	ruff check src tests scripts
+
+typecheck:
+	npm --prefix frontend run typecheck
+
+serve:
+	bash scripts/serve.sh

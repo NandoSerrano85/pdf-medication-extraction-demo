@@ -1,0 +1,26 @@
+# Illustrative list prices for cost estimates. This is not an invoice.
+# Checked 2026-12-13. Standard on-demand rates: no prompt cache, no batch
+# discount, no regional multiplier. Confirm with the vendor before budgeting.
+currency: USD
+unit: per_million_tokens
+default_model: claude-sonnet-5-5
+note: >
+  Estimate only, from the published on-demand list price below. It excludes
+  prompt caching, batch discounts, and regional multipliers. Offline mode
+  does not call an API. Its token counts are a character estimate (about 4
+  characters per token) and its dollar figure is hypothetical for default_model.
+
+models:
+  claude-sonnet-5-5:
+    provider: anthropic
+    input_per_million_usd: 2.00
+    output_per_million_usd: 10.00
+    source: "https://platform.claude.com/docs/en/about-claude/pricing"
+  gpt-4o-mini:
+    provider: openai
+    input_per_million_usd: 0.15
+    output_per_million_usd: 0.60
+    source: "https://developers.openai.com/api/docs/models/gpt-4o-mini"
+    note: >
+      Optional provider. OpenAI lists this model as deprecated. The rate is
+      the published standard price, not a quote.

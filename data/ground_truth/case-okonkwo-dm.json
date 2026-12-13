@@ -1,0 +1,60 @@
+{
+  "case_id": "case-okonkwo-dm",
+  "synthetic": true,
+  "medications": [
+    {
+      "medication_name": "insulin glargine",
+      "dose": "18 units",
+      "frequency": "at bedtime",
+      "start_date": "2025-02-11",
+      "prescriber": "Dr. Luis Ortega",
+      "source_page": 2,
+      "source_kind": "typed"
+    },
+    {
+      "medication_name": "metformin",
+      "dose": "1000 mg",
+      "frequency": "twice daily",
+      "start_date": "2023-03-02",
+      "prescriber": "Dr. Luis Ortega",
+      "source_page": 3,
+      "source_kind": "typed"
+    },
+    {
+      "medication_name": "empagliflozin",
+      "dose": "10 mg",
+      "frequency": "once daily",
+      "start_date": "2024-09-18",
+      "prescriber": "Dr. Luis Ortega",
+      "source_page": 3,
+      "source_kind": "typed"
+    },
+    {
+      "medication_name": "atorvastatin",
+      "dose": "40 mg",
+      "frequency": "at bedtime",
+      "start_date": "2021-11-03",
+      "prescriber": "Dr. Luis Ortega",
+      "source_page": 3,
+      "source_kind": "typed"
+    },
+    {
+      "medication_name": "lisinopril",
+      "dose": "20 mg",
+      "frequency": "once daily",
+      "start_date": "2021-11-03",
+      "prescriber": "Dr. Luis Ortega",
+      "source_page": 3,
+      "source_kind": "typed"
+    },
+    {
+      "medication_name": "acetaminophen",
+      "dose": "500 mg",
+      "frequency": "every 6 hours as needed",
+      "start_date": "2026-01-09",
+      "prescriber": "Dr. Luis Ortega",
+      "source_page": 4,
+      "source_kind": "typed"
+    }
+  ]
+}
