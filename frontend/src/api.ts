@@ -78,6 +78,20 @@ export async function postDecision(
   );
 }
 
+export async function postRoute(
+  caseId: string,
+  status: "clinical_review" | "ready",
+  note: string,
+): Promise<CaseDetail> {
+  return read<CaseDetail>(
+    await fetch(`/api/cases/${caseId}/route`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status, note }),
+    }),
+  );
+}
+
 export async function resetCase(caseId: string): Promise<CaseDetail> {
   return read<CaseDetail>(await fetch(`/api/cases/${caseId}/reset`, { method: "POST" }));
 }

@@ -6,10 +6,12 @@ import {
   locate,
   logout,
   postDecision,
+  postRoute,
   resetCase,
   SignedOutError,
 } from "./api";
 import { AccessLog } from "./components/AccessLog";
+import { AdjusterColumn } from "./components/AdjusterColumn";
 import { Login } from "./components/Login";
 import { PageView } from "./components/PageView";
 import { ReviewColumn } from "./components/ReviewColumn";
@@ -27,12 +29,21 @@ import type {
 } from "./types";
 import { FIELD_KEYS } from "./types";
 
+const SET_LABELS: Record<string, string> = {
+  messy: "Messy layout",
+  holdout: "Held out",
+  inbox: "Inbox",
+};
+
 export function App() {
   const [cases, setCases] = useState<CaseSummary[]>([]);
   const [caseId, setCaseId] = useState<string | null>(null);
   const [detail, setDetail] = useState<CaseDetail | null>(null);
   // undefined while the session is being checked, null when signed out.
   const [user, setUser] = useState<User | null | undefined>(undefined);
+  // Which screen is showing. It follows the role at sign-in and can be
+  // switched. What a role may change is enforced by the server either way.
+  const [screen, setScreen] = useState<"adjuster" | "clinical">("clinical");
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedField, setSelectedField] = useState<FieldKey | null>(null);
@@ -53,7 +64,7 @@ export function App() {
 
   useEffect(() => {
     fetchMe()
-      .then(setUser)
+      .then(signedIn)
       .catch((err: Error) => {
         setUser(null);
         if (!(err instanceof SignedOutError)) setError(err.message);
@@ -75,6 +86,27 @@ export function App() {
       .catch(fail)
       .finally(() => setLoading(false));
   }, [user]);
+
+  // Change the case and the page in one update. The next case may have fewer
+  // pages, and the old page number must not be requested for it.
+  function openCase(next: string) {
+    if (next === caseId) return;
+    setDetail(null);
+    setPage(1);
+    setSnippet("");
+    setSelectedId(null);
+    setCaseId(next);
+  }
+
+  function signedIn(next: User) {
+    setUser(next);
+    setScreen(next.role === "adjuster" ? "adjuster" : "clinical");
+  }
+
+  async function route(status: "clinical_review" | "ready", note: string) {
+    if (!caseId) return;
+    applySaved(caseId, await postRoute(caseId, status, note));
+  }
 
   async function signOut() {
     await logout();
@@ -188,7 +220,7 @@ export function App() {
 
   function openNext() {
     const next = nextCase(cases, caseId);
-    if (next) setCaseId(next.case_id);
+    if (next) openCase(next.case_id);
   }
 
   async function reset() {
@@ -209,6 +241,7 @@ export function App() {
                   sum + FIELD_KEYS.filter((field) => item[field].human_status === "pending").length,
                 0,
               ),
+              route: next.route.status,
             }
           : row,
       ),
@@ -222,7 +255,7 @@ export function App() {
   const viewStamp = useMemo(() => `${Date.now()}`, [caseId, page, user?.username]);
 
   if (user === undefined) return <div className="login" />;
-  if (user === null) return <Login onSignedIn={setUser} />;
+  if (user === null) return <Login onSignedIn={signedIn} />;
   const canReview = user.permissions.includes("review");
 
   return (
@@ -241,9 +274,10 @@ export function App() {
               key={item.case_id}
               type="button"
               className={item.case_id === caseId ? "active" : ""}
-              onClick={() => setCaseId(item.case_id)}
+              onClick={() => openCase(item.case_id)}
             >
               <strong>{item.title}</strong>
+              {item.set !== "core" ? <em className="set-tag">{SET_LABELS[item.set] || item.set}</em> : null}
               <span>{caseLine(item)}</span>
             </button>
           ))}
@@ -257,6 +291,26 @@ export function App() {
             <p className="kicker">Practice record, not a real patient</p>
             <h2>{detail?.title || "Review"}</h2>
             <p className="summary">{detail?.summary}</p>
+          </div>
+          <div className="screens" role="tablist" aria-label="Screen">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={screen === "adjuster"}
+              className={screen === "adjuster" ? "active" : ""}
+              onClick={() => setScreen("adjuster")}
+            >
+              Adjuster
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={screen === "clinical"}
+              className={screen === "clinical" ? "active" : ""}
+              onClick={() => setScreen("clinical")}
+            >
+              Clinical reviewer
+            </button>
           </div>
           <div className="reviewer">
             Signed in as
@@ -319,7 +373,17 @@ export function App() {
         ) : null}
       </main>
 
-      {detail ? (
+      {detail && screen === "adjuster" ? (
+        <AdjusterColumn
+          key={caseId}
+          detail={detail}
+          canRoute={user.permissions.includes("route")}
+          selectedId={selectedId}
+          onFocus={focus}
+          onEvidence={focusEvidence}
+          onRoute={route}
+        />
+      ) : detail ? (
         <ReviewColumn
           // Keyed on the packet that is loaded, not the one being fetched, so
           // the column starts fresh only once the new packet's data is here.
@@ -346,9 +410,15 @@ export function App() {
 function caseLine(item: CaseSummary): string {
   if (!item.extracted) return "Not processed yet";
   const count = `${item.medication_count} ${item.medication_count === 1 ? "medication" : "medications"}`;
-  const rules = item.rule_flags
-    ? ` · ${item.rule_flags} rule ${item.rule_flags === 1 ? "flag" : "flags"}`
-    : "";
+  const route =
+    item.route === "clinical_review"
+      ? " · in clinical review"
+      : item.route === "ready"
+        ? " · evidence ready"
+        : "";
+  const rules =
+    (item.rule_flags ? ` · ${item.rule_flags} rule ${item.rule_flags === 1 ? "flag" : "flags"}` : "") +
+    route;
   if (item.needs_review) {
     return `${count} · ${item.needs_review} ${item.needs_review === 1 ? "needs" : "need"} attention${rules}`;
   }

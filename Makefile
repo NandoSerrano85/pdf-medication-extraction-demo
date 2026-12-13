@@ -1,4 +1,4 @@
-.PHONY: demo eval rules test lint serve generate typecheck
+.PHONY: demo eval rules inbox test lint serve generate typecheck
 
 PYTHON ?= python
 
@@ -8,6 +8,9 @@ demo:
 
 eval:
 	$(PYTHON) -m medextract eval
+
+inbox:
+	$(PYTHON) -m medextract extract --dir data/inbox --provider offline
 
 rules:
 	$(PYTHON) -m medextract rules

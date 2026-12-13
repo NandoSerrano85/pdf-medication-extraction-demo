@@ -43,6 +43,8 @@ function summary(case_id: string, over: Partial<CaseSummary> = {}): CaseSummary 
     needs_review: 0,
     unconfirmed: 10,
     rule_flags: 0,
+    set: "core",
+    route: "new",
     mode: "offline",
     estimated_cost_usd: 0.01,
     hypothetical: true,

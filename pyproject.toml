@@ -49,6 +49,7 @@ select = ["E", "F", "I", "UP", "B"]
 # Chart lines are the document text. Keeping each order on one source line
 # makes the packet easier to review than splitting the sentence.
 "scripts/generate_samples.py" = ["E501"]
+"scripts/generate_messy.py" = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

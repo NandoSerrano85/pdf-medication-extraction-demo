@@ -20,7 +20,16 @@ Five fictional packets live in `data/samples/`:
 | `case-adler-thyroid` | 4 typed | Thyroid and mood follow-up; one drug has no date or prescriber |
 | `case-singh-scan` | 3 scans | Heart-failure referral rendered as a noisy, slightly skewed scan |
 
-The generator is `scripts/generate_samples.py`. It stamps every page SYNTHETIC. Scanned pages are rasterized, skewed, noised, JPEG-compressed, and re-embedded with no text layer.
+Four more packets test layouts the five above do not use. They are scored apart (see [Layouts the parser was not built on](#layouts-the-parser-was-not-built-on)):
+
+| Case | Set | What is different |
+| --- | --- | --- |
+| `messy-ruiz-table` | messy | The medication list is a five-column table |
+| `messy-park-sig` | messy | Brand names with the generic in brackets, pharmacy shorthand, dashes between fields |
+| `messy-ito-discharge` | messy | Each order starts with CONTINUE, NEW, CHANGED or STOPPED |
+| `holdout-okafor-mixed` | holdout | Mixed phrasing, written after the parser was changed and never used to tune it |
+
+The generator is `scripts/generate_samples.py` for the first five and `scripts/generate_messy.py` for these four. Both stamp every page SYNTHETIC. Scanned pages are rasterized, skewed, noised, JPEG-compressed, and re-embedded with no text layer.
 
 ## Architecture
 
@@ -64,7 +73,19 @@ pip install -e ".[dev]"
 make demo
 ```
 
-`make demo` extracts all five cases with the offline parser and writes `reports/eval_report.md` and `reports/eval_report.json`.
+`make demo` extracts all nine committed cases with the offline parser and writes `reports/eval_report.md` and `reports/eval_report.json`.
+
+### Your own PDFs
+
+Drop PDFs into `data/inbox/` and run:
+
+```bash
+make inbox        # python -m medextract extract --dir data/inbox --provider offline
+```
+
+Each file becomes a case named after its file name (`Case File (2).pdf` becomes `case-file-2`) with `outputs/<case>/extraction.json`, `medications.csv`, and `findings.json`. The cases then show in the review screen tagged **Inbox**. `--dir` takes any folder, and PDFs from elsewhere are copied into `data/inbox/` so the screen can render their pages. One unreadable file is reported and the rest still run. The inbox is gitignored.
+
+Inbox cases have no hand labels, so they are not part of the eval. Use synthetic files only.
 
 Review screen (API on port 8000, Vite on port 5173):
 
@@ -77,7 +98,7 @@ Open http://127.0.0.1:5173 and sign in with a demo account:
 | Username | Password | Role | Can |
 | --- | --- | --- | --- |
 | `nurse` | `nurse-demo` | clinician | read cases, correct values |
-| `adjuster` | `adjuster-demo` | adjuster | read cases |
+| `adjuster` | `adjuster-demo` | adjuster | read cases, route a case |
 | `admin` | `admin-demo` | admin | read cases, read the access log |
 
 The packet that needs a person opens first, with its flagged values at the top. Click a medication or a value to jump to its page and highlight the source. As `nurse`, fix the flagged values, then **Confirm all and open the next packet** finishes the packet in one click. The other roles see the same screen without the buttons that change values. The change history records who did what and when. Nothing in the review flow calls an LLM.
@@ -107,6 +128,7 @@ Hand labels are in `data/ground_truth/`. `python -m medextract eval` scores the 
 - Exact match means every field agrees after normalization and the page agrees.
 - Page-citation accuracy is how often an aligned medication cites the labeled page. Field page accuracy is the same check on individual true-positive values.
 - Typed and scanned pages are scored separately. A prediction that does not match any gold row is classified by the page it cited.
+- The headline numbers cover the five core packets. A case with a `set` in `data/samples/manifest.json` is scored in its own section of the report, so a harder set never moves them.
 
 The committed report is from the **offline** extractor on the committed PDFs (Tesseract 5.x). A different Tesseract build can change a scanned line. CI writes its own report under `reports/ci/` and checks thresholds in pytest rather than requiring a byte-identical report.
 
@@ -124,6 +146,24 @@ The only miss is chlorthalidone on the typed hypertension request. The chart say
 
 ![Scanned medication list with the warfarin line highlighted from OCR word boxes](docs/review-scan.png)
 
+### Layouts the parser was not built on
+
+The five core packets all write an order as one sentence with labeled fields. The offline parser was written against that shape, so its core score says little about a packet from someone else. Two extra sets measure that.
+
+| Set | Medications found | Exact match | Field F1 |
+| --- | ---: | ---: | ---: |
+| Messy layouts, parser as it was before this change | 1 of 13 | 0.077 (1/13) | 0.147 |
+| Messy layouts, after the parser changes | 13 of 13 | 1.000 (13/13) | 1.000 |
+| Held-out packet, never tuned on | 2 of 5 | 0.000 (0/5) | 0.452 |
+
+Read the three rows together:
+
+- **Before.** On a table, pharmacy shorthand, and a discharge summary, the unchanged parser found one medication in thirteen.
+- **After.** The parser now reads table cells that come out of the PDF one per line, a brand name with the generic in brackets, action prefixes such as `NEW:`, and the verbs "added" and "take". It reaches 13 of 13 on those three packets. That number is fitted: the packets were used to make the changes, so it is a regression check, not a forecast.
+- **Held out.** One more packet was written after those changes and has never been used to tune anything. The parser found 2 of its 5 medications and got none fully right. It missed "Take 1 tablet (25 mg) of carvedilol", a name followed by a comma, and a name with a digit in it. It also gave amlodipine the wrong prescriber and accepted it without a flag, because a wrapped line ending in "Prescriber: Dr. Priya Shah." was read as a page header.
+
+The held-out row is the honest estimate of the offline parser on a layout nobody prepared it for, and one packet is a small sample. Each new layout needs a new rule. This is the part of the pipeline the live model path exists for, and that path has not been run in this repository.
+
 ## Medication rules
 
 `config/clinical_rules.yaml` holds five written rules. `python -m medextract rules` (or `make rules`) applies them to every extracted case, and each extraction also writes `outputs/<case>/findings.json`.
@@ -138,13 +178,15 @@ The only miss is chlorthalidone on the typed hypertension request. The chart say
 
 Every finding names the medications it rests on and the page each came from. In the review screen, click a medication under a finding to jump to that page with the source line highlighted.
 
-On the five sample packets the rules raise three flags:
+On the five core packets the rules raise three flags:
 
 | Case | Finding |
 | --- | --- |
 | `case-vega-copd` | MED-002: budesonide (p.4, scanned) and fluticasone-salmeterol (p.3) are both inhaled corticosteroids |
 | `case-singh-scan` | MED-003: spironolactone with potassium chloride (p.3), both raise potassium |
 | `case-adler-thyroid` | MED-005: melatonin has no start date or prescriber (p.4) |
+
+The messy-layout packets add four more: losartan with valsartan (MED-002), ibuprofen at 4,800 mg a day against a 3,200 mg maximum (MED-001), ibuprofen with warfarin (MED-003), and an acetaminophen order with no start date or prescriber (MED-005).
 
 The rules run on the reviewer's working copy. Editing a dose re-runs them, and rejecting a medication name takes that medication out. A finding that rests on a value nobody has reviewed yet says so.
 
@@ -156,7 +198,7 @@ The rules run on the reviewer's working copy. Editing a dose re-runs them, and r
 
 Every extraction records input tokens, output tokens, and an estimated dollar amount. The prices are the on-demand list prices in `config/pricing.yaml` (checked 2026-12-13). They exclude prompt caching, batch discounts, and regional multipliers. **They are estimates, not invoices.** An unknown model is left unpriced rather than guessed.
 
-Offline runs do not call an API and nothing is billed. Token counts are `characters / 4` of the prompt and the JSON the live call would send. The dollar figure is what that volume would cost at the `claude-sonnet-5-5` list price (`$2` / `$10` per million tokens), flagged `hypothetical: true`.
+The table covers the five core packets. Offline runs do not call an API and nothing is billed. Token counts are `characters / 4` of the prompt and the JSON the live call would send. The dollar figure is what that volume would cost at the `claude-sonnet-5-5` list price (`$2` / `$10` per million tokens), flagged `hypothetical: true`.
 
 | Case | Input | Output | Hypothetical USD |
 | --- | ---: | ---: | ---: |
@@ -169,7 +211,25 @@ Offline runs do not call an API and nothing is billed. Token counts are `charact
 
 A live run replaces the character estimate with the provider's token counts and prices the model that actually ran.
 
-## Review screen
+## Two screens
+
+There is one screen for the adjuster and one for the nurse or physician reviewer. The screen follows the role at sign-in, and the tabs in the header switch between them. What a role may change is enforced by the server, so an adjuster who opens the clinical screen still cannot edit a value.
+
+### Adjuster screen
+
+![Adjuster screen: case status, request details, rule findings and the medication table beside a scanned page](docs/review-adjuster.png)
+
+The adjuster screen is the evidence in one column, read-only:
+
+- **Case status**: where the case was routed, and counts of medications, values still waiting for clinical review, and rule flags.
+- **Request**: the labeled header lines of the packet (patient, record number, requesting provider, request date), each with the page it was read from. A label the packet does not carry is left out, not guessed.
+- **Medication rules**: the same findings the reviewer sees.
+- **Medications**: one row each, with a page link.
+- **Route this case**: send it to clinical review with a note, or mark the evidence ready. The server refuses "ready" while any value still waits for review. Routing is written to the audit log.
+
+Routing is not a decision. Nothing in this tool approves or denies a request.
+
+### Clinical reviewer screen
 
 The UI is a Vite + React + TypeScript frontend and a FastAPI backend. The page image sits next to the extracted fields. A citation scrolls the page into view and draws a highlight. On a typed page the highlight comes from the PDF text layer. On a scanned page it comes from the word boxes saved at extract time.
 
@@ -179,6 +239,8 @@ Each value carries two separate statuses:
 
 - `validation_status` is the machine's verdict, `accepted` or `needs_review`, with the reason shown under the value ("start date not found"). A reviewer never changes it.
 - `review_required` means the value is still waiting for a person. Confirming it, changing it, or marking it wrong clears the flag (`approve`, `edit`, and `reject` in the API). Marking a value wrong counts as a decision: the value stays in the record, marked rejected. Undo brings the flag back.
+
+When the adjuster has sent a case to clinical review, the note they wrote shows at the top of this screen.
 
 ### Built for people who are not technical
 
@@ -219,7 +281,7 @@ Every API route except `/api/health` and `/api/login` needs a session.
 
 - **Accounts** are in `config/users.yaml`, each with a scrypt password hash and one role. `python -m medextract hash-password` makes a hash. Point `MEDEXTRACT_USERS` at another file to use your own accounts.
 - **Sessions** are a signed cookie that expires after 8 hours. It is HttpOnly and SameSite=Strict. Set `MEDEXTRACT_SECRET` to keep sessions across a restart, and `MEDEXTRACT_COOKIE_SECURE=1` when serving over HTTPS. Removing an account from the file ends its session on the next request.
-- **Roles** are checked on the server. An adjuster or admin who posts a correction gets a 403, and the screen hides the edit buttons for them.
+- **Roles** are checked on the server. An adjuster or admin who posts a correction gets a 403, and the screen hides the edit buttons for them. Only an adjuster can route a case.
 - **Failed sign-ins**: five in five minutes locks that username until the window passes. A wrong password and an unknown username return the same answer.
 - **Access log**: `data/review/access.jsonl` records every sign-in, failed sign-in, refusal, case opened, and page image served, with the user, role, and time. Page images are sent with `Cache-Control: no-store`, so each look at a page is a request and a log line. The `admin` role reads the log on screen or from `GET /api/access-log`.
 
@@ -244,14 +306,15 @@ make typecheck # tsc
 npm --prefix frontend test
 ```
 
-`tests/test_clinical_rules.py` covers each rule type, the page evidence on every finding, and the three flags above. `tests/test_auth.py` covers sign-in, lockout, session expiry and tampering, what each role is refused, and the access log. `tests/test_hardening.py` covers concurrent saves and reads, oversized and out-of-range input, a damaged audit line, and a cut-off or refused model reply. The live providers are tested with stubbed clients. No test calls a real API.
+`tests/test_clinical_rules.py` covers each rule type, the page evidence on every finding, and the three flags above. `tests/test_inbox_and_layouts.py` covers the folder drop, the new layout rules, and the separately scored sets. `tests/test_adjuster.py` covers the request details, routing, and who may route. `tests/test_auth.py` covers sign-in, lockout, session expiry and tampering, what each role is refused, and the access log. `tests/test_hardening.py` covers concurrent saves and reads, oversized and out-of-range input, a damaged audit line, and a cut-off or refused model reply. The live providers are tested with stubbed clients. No test calls a real API.
 
 GitHub Actions (`.github/workflows/ci.yml`) installs Tesseract, runs ruff and pytest, runs the offline extract and eval, then typechecks and tests the frontend.
 
 ## Regenerating the packets
 
 ```bash
-python scripts/generate_samples.py
+python scripts/generate_samples.py   # the five core packets
+python scripts/generate_messy.py     # the messy-layout and held-out packets
 make demo
 ```
 
@@ -264,11 +327,12 @@ Regenerating changes pixels, so OCR of the scans can move. Re-read the eval repo
 - **One local server process.** Saves are serialized by a lock inside the process. With more than one worker process, two reviewers' saves can overwrite each other. `docker compose up` publishes port 8000 on every network interface of the host over plain HTTP, with the published demo passwords, so keep it on a network you trust. The failed sign-in lock is also held in one process.
 - **The medication rules are a demonstration.** Five rules with simplified limits, not a formulary or a utilization-review policy. They miss anything the extractor missed.
 - **Not for clinical use.** A miss or a wrong dose is possible. The chlorthalidone line is missed on purpose by the rules, because the dose is spelled out. A medication that is never extracted does not appear on the review screen. The eval is how you see those misses.
+- **The offline parser does not generalize.** It scored 2 of 5 medications, none exact, on the one packet it was never tuned on, and it accepted a wrong prescriber there without flagging it. Expect similar on your own PDFs until a rule is written for their layout.
 - **The committed scores are the offline parser plus Tesseract**, not a live Claude or OpenAI run. A live model can do better or worse. This repo does not claim a clinical accuracy number.
 - **The scans are clean.** They are slightly skewed and lightly noised so Tesseract can still read them. A phone photo, a stamp across the dose, or a worse resolution would score lower. The perfect scanned F1 is a property of these files, not of OCR in general.
 - **Dates are US month/day.** `01/15/2024` becomes `2024-01-15`. A day-first document would be wrong.
-- **The abbreviation list is short** (for example HCTZ, ASA, APAP, QD, BID, QHS). Anything outside it is passed through or dropped.
-- **Discontinued lines are skipped** when they say discontinued, "do not restart", "not prescribed", or start with STOP. Other negation phrasing can be kept by mistake.
+- **The abbreviation list is short** (for example HCTZ, ASA, APAP, QD, BID, QHS). Anything outside it is passed through or dropped. Seven brand names map to their generic (for example Tylenol, Lipitor, Coumadin). Any other brand written alone is kept as written.
+- **Discontinued lines are skipped** when they say discontinued, "do not restart", "not prescribed", or "not filled", or start with STOP, STOPPED, HOLD or HELD. Other negation phrasing can be kept by mistake.
 - **Cost figures are list-price estimates.** Offline token counts are a character approximation. They are not a bill.
 - **`gpt-4o-mini` is listed as deprecated** by its vendor. The price in the config is the published standard rate, included so the optional provider has a number.
 
@@ -277,9 +341,10 @@ Regenerating changes pixels, so OCR of the scans can move. Re-read the eval repo
 ```
 src/medextract/     pipeline, providers, rule engine, API
 frontend/           review UI
-scripts/            sample generator and the dev server script
+scripts/            sample generators and the dev server script
 tests/              pytest suite
 data/samples/       committed synthetic PDFs
+data/inbox/         drop your own PDFs here (not committed)
 data/ground_truth/  hand labels
 config/             model names, the price table, the medication rules, and demo accounts
 schema/             JSON Schema for an extraction

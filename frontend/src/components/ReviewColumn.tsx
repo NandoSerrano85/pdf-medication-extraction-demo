@@ -185,6 +185,12 @@ export function ReviewColumn({
         )}
       </section>
 
+      {detail.route.status === "clinical_review" ? (
+        <div className="banner">
+          Sent to clinical review by {detail.route.by}
+          {detail.route.note ? `: ${detail.route.note}` : "."}
+        </div>
+      ) : null}
       <Findings findings={detail.findings} onEvidence={onEvidence} />
 
       {medications.map((medication) => {
@@ -483,6 +489,7 @@ function fieldActions(cell: FieldValue): FieldAction[] {
 function formatAudit(event: AuditEvent, medications: Medication[]): string {
   const who = `${formatWhen(event.ts)} · ${event.reviewer}`;
   if (event.action === "reset") return `${who} started over`;
+  if (event.action === "route") return `${who} routed the packet (${event.new_value || "no status"})`;
   const medication = medications.find((item) => item.id === event.medication_id);
   const name =
     medication?.medication_name.normalized || medication?.medication_name.raw || "a medication";

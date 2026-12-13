@@ -1,0 +1,42 @@
+{
+  "case_id": "messy-ito-discharge",
+  "synthetic": true,
+  "medications": [
+    {
+      "medication_name": "lisinopril",
+      "dose": "20 mg",
+      "frequency": "once daily",
+      "start_date": "2023-05-02",
+      "prescriber": "Dr. Anil Shah",
+      "source_page": 2,
+      "source_kind": "typed"
+    },
+    {
+      "medication_name": "apixaban",
+      "dose": "5 mg",
+      "frequency": "twice daily",
+      "start_date": "2026-04-11",
+      "prescriber": "Dr. Mira Santos",
+      "source_page": 2,
+      "source_kind": "typed"
+    },
+    {
+      "medication_name": "furosemide",
+      "dose": "80 mg",
+      "frequency": "once daily",
+      "start_date": "2026-04-11",
+      "prescriber": "Dr. Mira Santos",
+      "source_page": 2,
+      "source_kind": "typed"
+    },
+    {
+      "medication_name": "acetaminophen",
+      "dose": "650 mg",
+      "frequency": "every 6 hours as needed",
+      "start_date": null,
+      "prescriber": null,
+      "source_page": 2,
+      "source_kind": "typed"
+    }
+  ]
+}

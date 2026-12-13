@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-13T19:43:42+00:00",
+  "generated_at": "2026-12-13T23:47:26+00:00",
   "disclaimer": "Synthetic fictional charts only. Scores are for this demo's extractor, not a clinical validation.",
   "case_count": 5,
   "overall": {
@@ -686,5 +686,530 @@
       }
     ],
     "note": "Estimates from config/pricing.yaml. Offline runs are hypothetical: no API call was made and nothing was billed."
+  },
+  "other_sets": {
+    "holdout": {
+      "case_count": 1,
+      "overall": {
+        "fields": {
+          "medication_name": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 3,
+            "precision": 1.0,
+            "recall": 0.4,
+            "f1": 0.5714
+          },
+          "dose": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 3,
+            "precision": 1.0,
+            "recall": 0.4,
+            "f1": 0.5714
+          },
+          "frequency": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 3,
+            "precision": 1.0,
+            "recall": 0.4,
+            "f1": 0.5714
+          },
+          "start_date": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 4,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          "prescriber": {
+            "tp": 1,
+            "fp": 1,
+            "fn": 3,
+            "precision": 0.5,
+            "recall": 0.25,
+            "f1": 0.3333
+          }
+        },
+        "fields_micro": {
+          "tp": 7,
+          "fp": 1,
+          "fn": 16,
+          "precision": 0.875,
+          "recall": 0.3043,
+          "f1": 0.4516
+        },
+        "medication": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 3,
+          "precision": 1.0,
+          "recall": 0.4,
+          "f1": 0.5714
+        },
+        "exact_match_rate": 0.0,
+        "exact_match_count": 0,
+        "gold_medications": 5,
+        "page_citation_accuracy": 1.0,
+        "field_page_accuracy": 1.0
+      },
+      "cases": [
+        {
+          "case_id": "holdout-okafor-mixed",
+          "gold_count": 5,
+          "pred_count": 2,
+          "overall": {
+            "fields": {
+              "medication_name": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 3,
+                "precision": 1.0,
+                "recall": 0.4,
+                "f1": 0.5714
+              },
+              "dose": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 3,
+                "precision": 1.0,
+                "recall": 0.4,
+                "f1": 0.5714
+              },
+              "frequency": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 3,
+                "precision": 1.0,
+                "recall": 0.4,
+                "f1": 0.5714
+              },
+              "start_date": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 4,
+                "precision": null,
+                "recall": 0.0,
+                "f1": null
+              },
+              "prescriber": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 3,
+                "precision": 0.5,
+                "recall": 0.25,
+                "f1": 0.3333
+              }
+            },
+            "fields_micro": {
+              "tp": 7,
+              "fp": 1,
+              "fn": 16,
+              "precision": 0.875,
+              "recall": 0.3043,
+              "f1": 0.4516
+            },
+            "medication": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 3,
+              "precision": 1.0,
+              "recall": 0.4,
+              "f1": 0.5714
+            },
+            "exact_match_rate": 0.0,
+            "exact_match_count": 0,
+            "gold_medications": 5,
+            "page_citation_accuracy": 1.0,
+            "field_page_accuracy": 1.0
+          },
+          "errors": [
+            {
+              "type": "missing_field",
+              "case_id": "holdout-okafor-mixed",
+              "medication": "amlodipine",
+              "field": "start_date",
+              "kind": "typed",
+              "expected": "2025-03-04",
+              "actual": ""
+            },
+            {
+              "type": "value_mismatch",
+              "case_id": "holdout-okafor-mixed",
+              "medication": "amlodipine",
+              "field": "prescriber",
+              "kind": "typed",
+              "expected": "Dr. Omar Reyes",
+              "actual": "Dr. Priya Shah"
+            },
+            {
+              "type": "missing_field",
+              "case_id": "holdout-okafor-mixed",
+              "medication": "insulin lispro",
+              "field": "start_date",
+              "kind": "typed",
+              "expected": "2025-08-09",
+              "actual": ""
+            },
+            {
+              "type": "missing_medication",
+              "case_id": "holdout-okafor-mixed",
+              "medication": "carvedilol",
+              "field": "medication_name",
+              "kind": "typed",
+              "expected": "carvedilol",
+              "actual": ""
+            },
+            {
+              "type": "missing_medication",
+              "case_id": "holdout-okafor-mixed",
+              "medication": "metformin er",
+              "field": "medication_name",
+              "kind": "typed",
+              "expected": "metformin er",
+              "actual": ""
+            },
+            {
+              "type": "missing_medication",
+              "case_id": "holdout-okafor-mixed",
+              "medication": "vitamin d3",
+              "field": "medication_name",
+              "kind": "typed",
+              "expected": "vitamin d3",
+              "actual": ""
+            }
+          ],
+          "usage": {
+            "provider": "offline",
+            "model": "rules-fallback",
+            "priced_model": "claude-sonnet-5-5",
+            "input_tokens": 579,
+            "output_tokens": 367,
+            "token_source": "char_estimate",
+            "estimated_cost_usd": 0.004828,
+            "hypothetical": true,
+            "pricing_note": "Hypothetical: offline mode did not call an API and nothing was billed. Token counts estimate about 4 characters per token. Estimate only, from the published on-demand list price below. It excludes prompt caching, batch discounts, and regional multipliers. Offline mode does not call an API. Its token counts are a character estimate (about 4 characters per token) and its dollar figure is hypothetical for default_model."
+          }
+        }
+      ]
+    },
+    "messy": {
+      "case_count": 3,
+      "overall": {
+        "fields": {
+          "medication_name": {
+            "tp": 13,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "dose": {
+            "tp": 13,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "frequency": {
+            "tp": 13,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "start_date": {
+            "tp": 12,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "prescriber": {
+            "tp": 12,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        },
+        "fields_micro": {
+          "tp": 63,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "medication": {
+          "tp": 13,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "exact_match_rate": 1.0,
+        "exact_match_count": 13,
+        "gold_medications": 13,
+        "page_citation_accuracy": 1.0,
+        "field_page_accuracy": 1.0
+      },
+      "cases": [
+        {
+          "case_id": "messy-ruiz-table",
+          "gold_count": 5,
+          "pred_count": 5,
+          "overall": {
+            "fields": {
+              "medication_name": {
+                "tp": 5,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "dose": {
+                "tp": 5,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "frequency": {
+                "tp": 5,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "start_date": {
+                "tp": 5,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "prescriber": {
+                "tp": 5,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "fields_micro": {
+              "tp": 25,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "medication": {
+              "tp": 5,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "exact_match_rate": 1.0,
+            "exact_match_count": 5,
+            "gold_medications": 5,
+            "page_citation_accuracy": 1.0,
+            "field_page_accuracy": 1.0
+          },
+          "errors": [],
+          "usage": {
+            "provider": "offline",
+            "model": "rules-fallback",
+            "priced_model": "claude-sonnet-5-5",
+            "input_tokens": 704,
+            "output_tokens": 981,
+            "token_source": "char_estimate",
+            "estimated_cost_usd": 0.011218,
+            "hypothetical": true,
+            "pricing_note": "Hypothetical: offline mode did not call an API and nothing was billed. Token counts estimate about 4 characters per token. Estimate only, from the published on-demand list price below. It excludes prompt caching, batch discounts, and regional multipliers. Offline mode does not call an API. Its token counts are a character estimate (about 4 characters per token) and its dollar figure is hypothetical for default_model."
+          }
+        },
+        {
+          "case_id": "messy-park-sig",
+          "gold_count": 4,
+          "pred_count": 4,
+          "overall": {
+            "fields": {
+              "medication_name": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "dose": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "frequency": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "start_date": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "prescriber": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "fields_micro": {
+              "tp": 20,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "medication": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "exact_match_rate": 1.0,
+            "exact_match_count": 4,
+            "gold_medications": 4,
+            "page_citation_accuracy": 1.0,
+            "field_page_accuracy": 1.0
+          },
+          "errors": [],
+          "usage": {
+            "provider": "offline",
+            "model": "rules-fallback",
+            "priced_model": "claude-sonnet-5-5",
+            "input_tokens": 585,
+            "output_tokens": 992,
+            "token_source": "char_estimate",
+            "estimated_cost_usd": 0.01109,
+            "hypothetical": true,
+            "pricing_note": "Hypothetical: offline mode did not call an API and nothing was billed. Token counts estimate about 4 characters per token. Estimate only, from the published on-demand list price below. It excludes prompt caching, batch discounts, and regional multipliers. Offline mode does not call an API. Its token counts are a character estimate (about 4 characters per token) and its dollar figure is hypothetical for default_model."
+          }
+        },
+        {
+          "case_id": "messy-ito-discharge",
+          "gold_count": 4,
+          "pred_count": 4,
+          "overall": {
+            "fields": {
+              "medication_name": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "dose": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "frequency": {
+                "tp": 4,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "start_date": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "prescriber": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "fields_micro": {
+              "tp": 18,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "medication": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "exact_match_rate": 1.0,
+            "exact_match_count": 4,
+            "gold_medications": 4,
+            "page_citation_accuracy": 1.0,
+            "field_page_accuracy": 1.0
+          },
+          "errors": [],
+          "usage": {
+            "provider": "offline",
+            "model": "rules-fallback",
+            "priced_model": "claude-sonnet-5-5",
+            "input_tokens": 571,
+            "output_tokens": 789,
+            "token_source": "char_estimate",
+            "estimated_cost_usd": 0.009032,
+            "hypothetical": true,
+            "pricing_note": "Hypothetical: offline mode did not call an API and nothing was billed. Token counts estimate about 4 characters per token. Estimate only, from the published on-demand list price below. It excludes prompt caching, batch discounts, and regional multipliers. Offline mode does not call an API. Its token counts are a character estimate (about 4 characters per token) and its dollar figure is hypothetical for default_model."
+          }
+        }
+      ]
+    }
   }
 }

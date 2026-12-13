@@ -32,10 +32,26 @@ _LINE_RE = re.compile(
     re.IGNORECASE,
 )
 _NARRATIVE_RE = re.compile(
-    rf"\b(?:started|start|continued|continue|prescribed|initiated)\s+"
+    rf"\b(?:started|start|continued|continue|prescribed|initiated|added|take|takes)\s+"
     rf"(?P<name>{_NAME})\s+(?P<dose>{_DOSE})",
     re.IGNORECASE,
 )
+# "Lipitor (atorvastatin) 40mg": a brand name with the generic in brackets.
+_BRAND_RE = re.compile(
+    rf"^\s*(?:\d+[\.\)\-]\s+|[-*•]\s+)?{_NAME}\s*\(\s*(?P<name>{_NAME})\s*\)\s*"
+    rf"(?P<dose>{_DOSE})(?P<rest>.*)$",
+    re.IGNORECASE,
+)
+# Discharge summaries prefix each order with what happened to it.
+_ACTION_PREFIX = re.compile(
+    r"^\s*(?:continue|continued|new|changed|change|resume|resumed|increased|decreased)\s*:\s*",
+    re.IGNORECASE,
+)
+# A table whose cells come out of the PDF one per line: a name alone on a
+# line, then a dose alone on the next.
+_NAME_ONLY = re.compile(rf"^\s*(?P<name>{_NAME})\s*$", re.IGNORECASE)
+_DOSE_ONLY = re.compile(rf"^\s*(?P<dose>{_DOSE})\s*$", re.IGNORECASE)
+_MAX_ROW_CELLS = 6
 _PRESCRIBER_LINE = re.compile(
     r"\b(?:Ordering provider|Attending|Prescriber)\s*[:\-]\s*"
     r"(Dr\.?\s+[A-Za-z]+(?:\s+[A-Za-z]+){1,2})",
@@ -74,7 +90,23 @@ def extract_rules(pages: list[PageText]) -> list[dict]:
         for index, line in enumerate(lines):
             if _skipped(line):
                 continue
-            match = _LINE_RE.match(line.strip())
+            row = _table_row(lines, index)
+            if row is not None:
+                name, dose, window = row
+                hits.append(
+                    RawHit(
+                        name=name,
+                        dose=dose,
+                        window=window,
+                        page=page.number,
+                        source_text=window[:300],
+                        order=order,
+                    )
+                )
+                order += 1
+                continue
+            text = _ACTION_PREFIX.sub("", line.strip())
+            match = _BRAND_RE.match(text) or _LINE_RE.match(text)
             if not match:
                 continue
             window = _line_window(lines, index)
@@ -217,6 +249,33 @@ def _rank(hit: RawHit) -> tuple[int, int, int]:
     return (filled, hit.page, -hit.order)
 
 
+def _is_row_start(lines: list[str], index: int) -> bool:
+    if index + 1 >= len(lines):
+        return False
+    name = _NAME_ONLY.match(lines[index])
+    return bool(
+        name
+        and normalize_name(name.group("name")) is not None
+        and _DOSE_ONLY.match(lines[index + 1])
+    )
+
+
+def _table_row(lines: list[str], index: int) -> tuple[str, str, str] | None:
+    """Read one table row whose cells sit on consecutive lines."""
+
+    if not _is_row_start(lines, index):
+        return None
+    end = index + 2
+    while end < len(lines) and end < index + _MAX_ROW_CELLS:
+        if _is_row_start(lines, end) or not lines[end].strip():
+            break
+        end += 1
+    cells = [line.strip() for line in lines[index:end]]
+    if _skipped(" ".join(cells)):
+        return None
+    return cells[0], cells[1], " ".join(cells)
+
+
 def _line_window(lines: list[str], index: int) -> str:
     parts = [lines[index].strip()]
     if index + 1 < len(lines) and re.match(
@@ -275,7 +334,9 @@ def _skipped(text: str) -> bool:
         return True
     if re.search(r"\bnot prescribed\b", text, re.IGNORECASE):
         return True
-    if re.match(r"\s*stop\b", text, re.IGNORECASE):
+    if re.match(r"\s*(?:stop|stopped|held|hold)\b", text, re.IGNORECASE):
+        return True
+    if re.search(r"\bnot filled\b", text, re.IGNORECASE):
         return True
     return False
 

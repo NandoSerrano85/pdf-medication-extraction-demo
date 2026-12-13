@@ -410,3 +410,71 @@ button:focus-visible, input:focus-visible {
 .access-log { width: min(100%, 720px); align-self: center; }
 .access-log li { font-size: 0.82rem; }
 .access-log li span { display: block; color: var(--muted); font-size: 0.72rem; }
+
+.screens { display: flex; gap: 4px; margin-left: auto; align-self: flex-start; }
+.screens button {
+  white-space: nowrap;
+  border: 1px solid var(--line);
+  background: var(--sheet);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 5px 12px;
+  min-height: 36px;
+  font-size: 0.88rem;
+}
+.screens button.active { background: var(--accent); border-color: var(--accent); color: white; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.tiles div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.tiles div.warn { background: var(--amber-soft); border-color: transparent; color: var(--amber); }
+.tiles strong { display: block; font-family: var(--serif); font-size: 1.4rem; font-weight: 560; }
+.tiles span { font-size: 0.75rem; }
+.facts { margin: 8px 0 0; display: grid; gap: 6px; }
+.facts div { display: grid; grid-template-columns: 130px 1fr; gap: 8px; align-items: baseline; }
+.facts dt { color: var(--muted); font-size: 0.78rem; }
+.facts dd { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.med-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.86rem; }
+.med-table th { text-align: left; color: var(--muted); font-weight: 400; font-size: 0.74rem; padding: 0 6px 4px 0; }
+.med-table td { border-top: 1px solid var(--line); padding: 6px 6px 6px 0; vertical-align: top; }
+.med-table td span { display: block; color: var(--muted); font-size: 0.76rem; }
+.med-table td span.pill { display: inline-block; margin-top: 3px; }
+.med-table tr.selected td { background: #f1f5ff; }
+.adjuster textarea {
+  width: 100%;
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 0.86rem;
+  resize: vertical;
+}
+.adjuster .actions { margin-top: 8px; gap: 6px; }
+
+.case-list .set-tag {
+  display: inline-block;
+  font-style: normal;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sidebar-dim);
+  border: 1px solid rgba(170, 182, 214, 0.5);
+  border-radius: 999px;
+  padding: 0 7px;
+  margin-top: 3px;
+}
+
+/* Signed-in block: one tidy row that wraps when space is short. */
+.topbar { flex-wrap: wrap; }
+.reviewer { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
+.reviewer .btn, .reviewer .pill { align-self: center; white-space: nowrap; }
+
+/* Phone rules for the sign-in, adjuster and rules blocks. Kept last so they
+   win over the desktop rules above. */
+@media (max-width: 640px) {
+  .screens { margin-left: 0; }
+  .screens button { min-height: 44px; padding: 5px 16px; font-size: 0.92rem; }
+  .facts div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .med-table { display: block; overflow-x: auto; }
+  .adjuster textarea, .login input { min-height: 44px; font-size: 1rem; }
+  .login button.primary { min-height: 46px; }
+}
