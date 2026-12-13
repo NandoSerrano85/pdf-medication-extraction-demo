@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { displayValue, FIELD_LABELS, formatTokens, formatUsd } from "../lib/format";
-import type { AuditEvent, CaseDetail, FieldKey, Medication } from "../types";
+import type { AuditEvent, CaseDetail, Evidence, FieldKey, Medication } from "../types";
 import { FIELD_KEYS } from "../types";
+import { Findings } from "./Findings";
 
 interface Props {
   detail: CaseDetail;
   selectedId: string | null;
   selectedField: FieldKey | null;
   onFocus: (medication: Medication, field: FieldKey) => void;
+  onEvidence: (evidence: Evidence) => void;
   onDecide: (
     medicationId: string,
     field: FieldKey,
@@ -22,6 +24,7 @@ export function ReviewColumn({
   selectedId,
   selectedField,
   onFocus,
+  onEvidence,
   onDecide,
   onReset,
 }: Props) {
@@ -63,6 +66,8 @@ export function ReviewColumn({
             : `Token counts are from the provider. This price is a list-price estimate for ${usage.model}, not an invoice.`}
         </p>
       </div>
+
+      <Findings findings={detail.findings} onEvidence={onEvidence} />
 
       {extraction.medications.map((medication) => (
         <article

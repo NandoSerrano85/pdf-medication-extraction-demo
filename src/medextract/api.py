@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from medextract import __version__
+from medextract.clinical import evaluate_rules, load_rules
 from medextract.models import FIELDS, FieldName
 from medextract.paths import output_dir, repo_root, review_dir, samples_dir
 from medextract.pdftext import match_word_boxes, render_page_png, text_search_rects
@@ -85,6 +86,7 @@ def create_app(
                 "extracted": extracted,
                 "medication_count": 0,
                 "needs_review": 0,
+                "rule_flags": 0,
                 "mode": None,
                 "estimated_cost_usd": None,
                 "hypothetical": None,
@@ -101,6 +103,7 @@ def create_app(
                     summary["needs_review"] = sum(
                         1 for item in extraction.medications if item.review_required
                     )
+                    summary["rule_flags"] = evaluate_rules(extraction)["flag_count"]
                     summary["mode"] = extraction.mode
                     summary["estimated_cost_usd"] = extraction.usage.estimated_cost_usd
                     summary["hypothetical"] = extraction.usage.hypothetical
@@ -122,7 +125,26 @@ def create_app(
             "summary": meta.get("summary") or "",
             "review_stale": stale,
             "audit": _audit_payload(case_id, app.state.reviews),
+            "findings": evaluate_rules(extraction),
             "extraction": extraction.model_dump(mode="json"),
+        }
+
+    @app.get("/api/rules")
+    def rules() -> dict:
+        book = load_rules()
+        return {
+            "version": book["version"],
+            "note": "Illustrative rules on synthetic records. Not clinical guidance.",
+            "rules": [
+                {
+                    "id": rule["id"],
+                    "type": rule["type"],
+                    "title": rule["title"],
+                    "severity": rule.get("severity", "medium"),
+                    "text": " ".join(str(rule.get("text", "")).split()),
+                }
+                for rule in book["rules"]
+            ],
         }
 
     @app.get("/api/cases/{case_id}/pages/{page_number}.png")
@@ -186,6 +208,7 @@ def create_app(
             "review_stale": False,
             "audit": _audit_payload(case_id, app.state.reviews),
             "event": event.model_dump(mode="json"),
+            "findings": evaluate_rules(extraction),
             "extraction": extraction.model_dump(mode="json"),
         }
 
@@ -207,6 +230,7 @@ def create_app(
             "summary": meta.get("summary") or "",
             "review_stale": False,
             "audit": _audit_payload(case_id, app.state.reviews),
+            "findings": evaluate_rules(extraction),
             "extraction": extraction.model_dump(mode="json"),
         }
 

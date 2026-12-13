@@ -1,6 +1,6 @@
 # Medication extraction demo
 
-A small, runnable example of pulling medications out of medical-style PDFs. It handles typed pages and scanned image-only pages, cites the page each value came from, validates the result, and puts a reviewer in front of the page and the table together.
+A small, runnable example of pulling medications out of medical-style PDFs. It handles typed pages and scanned image-only pages, cites the page each value came from, validates the result, checks the medications against a set of written rules, and puts a reviewer in front of the page and the table together.
 
 Every chart in this repository is **synthetic**. The names, dates, and doses are fictional. This is a demonstration of a pipeline, not a clinical tool and not a place to put real patient files.
 
@@ -41,6 +41,8 @@ flowchart TD
   norm --> schema[Pydantic and JSON Schema]
   schema --> files[extraction.json and medications.csv]
   files --> eval[Eval against hand labels]
+  files --> clin[Written medication rules]
+  clin --> ui
   files --> ui[Review UI]
 ```
 
@@ -114,6 +116,34 @@ The only miss is chlorthalidone on the typed hypertension request. The chart say
 
 ![Scanned medication list with the warfarin line highlighted from OCR word boxes](docs/review-scan.png)
 
+## Medication rules
+
+`config/clinical_rules.yaml` holds five written rules. `python -m medextract rules` (or `make rules`) applies them to every extracted case, and each extraction also writes `outputs/<case>/findings.json`.
+
+| Rule | What it flags |
+| --- | --- |
+| MED-001 | A total daily dose (dose times doses per day) above the maximum written for that drug. An as-needed order is counted at its ceiling. |
+| MED-002 | Two different medications from the same class. |
+| MED-003 | A listed pair that needs a clinician's attention, such as an anticoagulant with aspirin. |
+| MED-004 | A second-line medication with no first-line medication anywhere in the packet. It reports "met" when one is found, on the list or only mentioned in a note. |
+| MED-005 | A medication with no dose, frequency, start date, or prescriber. |
+
+Every finding names the medications it rests on and the page each came from. In the review screen, click a medication under a finding to jump to that page with the source line highlighted.
+
+On the five sample packets the rules raise three flags:
+
+| Case | Finding |
+| --- | --- |
+| `case-vega-copd` | MED-002: budesonide (p.4, scanned) and fluticasone-salmeterol (p.3) are both inhaled corticosteroids |
+| `case-singh-scan` | MED-003: spironolactone with potassium chloride (p.3), both raise potassium |
+| `case-adler-thyroid` | MED-005: melatonin has no start date or prescriber (p.4) |
+
+The rules run on the reviewer's working copy. Editing a dose re-runs them, and rejecting a medication name takes that medication out. A finding that rests on a value nobody has reviewed yet says so.
+
+**The rules are illustrative.** The limits and pairs are simplified from public drug labeling so the engine has something real to check. No clinician has signed them off, and a finding is evidence for a person, not a decision. A rule can only see what was extracted: the hypertension packet has hydrochlorothiazide and chlorthalidone, two drugs from one class, but the chlorthalidone line is the one the offline parser misses, so MED-002 stays silent there.
+
+![Medication rules panel with a duplicate-class flag and its two source pages](docs/review-rules.png)
+
 ## Cost per case
 
 Every extraction records input tokens, output tokens, and an estimated dollar amount. The prices are the on-demand list prices in `config/pricing.yaml` (checked 2026-12-13). They exclude prompt caching, batch discounts, and regional multipliers. **They are estimates, not invoices.** An unknown model is left unpriced rather than guessed.
@@ -162,13 +192,14 @@ With 48 clients at once mixing page renders, highlight lookups, saves, and reads
 ## Tests and CI
 
 ```bash
+make rules     # apply the written medication rules
 make test      # pytest
 make lint      # ruff
 make typecheck # tsc
 npm --prefix frontend test
 ```
 
-`tests/test_hardening.py` covers concurrent saves and reads, oversized and out-of-range input, a damaged audit line, and a cut-off or refused model reply. The live providers are tested with stubbed clients. No test calls a real API.
+`tests/test_clinical_rules.py` covers each rule type, the page evidence on every finding, and the three flags above. `tests/test_hardening.py` covers concurrent saves and reads, oversized and out-of-range input, a damaged audit line, and a cut-off or refused model reply. The live providers are tested with stubbed clients. No test calls a real API.
 
 GitHub Actions (`.github/workflows/ci.yml`) installs Tesseract, runs ruff and pytest, runs the offline extract and eval, then typechecks and tests the frontend.
 
@@ -186,6 +217,7 @@ Regenerating changes pixels, so OCR of the scans can move. Re-read the eval repo
 - **Synthetic data only.** These are not real patients. Do not upload protected health information.
 - **Not a HIPAA product.** There is no access control, no encryption story, no audit of who viewed a file, and no business associate agreement. The review API trusts the `X-Reviewer` header.
 - **One local server process.** Saves are serialized by a lock inside the process. With more than one worker process, two reviewers' saves can overwrite each other. `docker compose up` publishes port 8000 on every network interface of the host, with no login, so keep it on a network you trust.
+- **The medication rules are a demonstration.** Five rules with simplified limits, not a formulary or a utilization-review policy. They miss anything the extractor missed.
 - **Not for clinical use.** A miss or a wrong dose is possible. The chlorthalidone line is missed on purpose by the rules, because the dose is spelled out. A medication that is never extracted does not appear on the review screen. The eval is how you see those misses.
 - **The committed scores are the offline parser plus Tesseract**, not a live Claude or OpenAI run. A live model can do better or worse. This repo does not claim a clinical accuracy number.
 - **The scans are clean.** They are slightly skewed and lightly noised so Tesseract can still read them. A phone photo, a stamp across the dose, or a worse resolution would score lower. The perfect scanned F1 is a property of these files, not of OCR in general.
@@ -198,13 +230,13 @@ Regenerating changes pixels, so OCR of the scans can move. Re-read the eval repo
 ## Layout
 
 ```
-src/medextract/     pipeline, providers, API
+src/medextract/     pipeline, providers, rule engine, API
 frontend/           review UI
 scripts/            sample generator and the dev server script
 tests/              pytest suite
 data/samples/       committed synthetic PDFs
 data/ground_truth/  hand labels
-config/             model names and the price table
+config/             model names, the price table, and the written medication rules
 schema/             JSON Schema for an extraction
 reports/            committed offline eval
 docs/               screenshots of the review UI
