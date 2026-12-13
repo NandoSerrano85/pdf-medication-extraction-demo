@@ -308,3 +308,43 @@ button:focus-visible, input:focus-visible {
 .access-log { width: min(100%, 720px); align-self: center; }
 .access-log li { font-size: 0.82rem; }
 .access-log li span { display: block; color: var(--muted); font-size: 0.72rem; }
+
+.screens { display: flex; gap: 4px; margin-left: auto; align-self: flex-start; }
+.screens button {
+  white-space: nowrap;
+  border: 1px solid var(--line);
+  background: var(--sheet);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 0.82rem;
+}
+.screens button.active { background: var(--teal); border-color: var(--teal); color: white; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.tiles div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.tiles div.warn { background: var(--amber-soft); border-color: transparent; color: var(--amber); }
+.tiles strong { display: block; font-family: var(--serif); font-size: 1.4rem; font-weight: 560; }
+.tiles span { font-size: 0.75rem; }
+.facts { margin: 8px 0 0; display: grid; gap: 6px; }
+.facts div { display: grid; grid-template-columns: 130px 1fr; gap: 8px; align-items: baseline; }
+.facts dt { color: var(--muted); font-size: 0.78rem; }
+.facts dd { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.med-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.86rem; }
+.med-table th { text-align: left; color: var(--muted); font-weight: 400; font-size: 0.74rem; padding: 0 6px 4px 0; }
+.med-table td { border-top: 1px solid var(--line); padding: 6px 6px 6px 0; vertical-align: top; }
+.med-table td span { display: block; color: var(--muted); font-size: 0.76rem; }
+.med-table td span.pill { display: inline-block; margin-top: 3px; }
+.med-table tr.selected td { background: #f3faf8; }
+.adjuster textarea {
+  width: 100%;
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 0.86rem;
+  resize: vertical;
+}
+.adjuster .actions { margin-top: 8px; gap: 6px; }
+.adjuster .actions .mini { padding: 5px 10px; font-size: 0.82rem; }
+.adjuster .mini:disabled { opacity: 0.5; cursor: default; }

@@ -6,10 +6,12 @@ import {
   locate,
   logout,
   postDecision,
+  postRoute,
   resetCase,
   SignedOutError,
 } from "./api";
 import { AccessLog } from "./components/AccessLog";
+import { AdjusterColumn } from "./components/AdjusterColumn";
 import { Login } from "./components/Login";
 import { PageView } from "./components/PageView";
 import { ReviewColumn } from "./components/ReviewColumn";
@@ -22,6 +24,9 @@ export function App() {
   const [detail, setDetail] = useState<CaseDetail | null>(null);
   // undefined while the session is being checked, null when signed out.
   const [user, setUser] = useState<User | null | undefined>(undefined);
+  // Which screen is showing. It follows the role at sign-in and can be
+  // switched. What a role may change is enforced by the server either way.
+  const [screen, setScreen] = useState<"adjuster" | "clinical">("clinical");
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedField, setSelectedField] = useState<FieldKey | null>(null);
@@ -42,7 +47,7 @@ export function App() {
 
   useEffect(() => {
     fetchMe()
-      .then(setUser)
+      .then(signedIn)
       .catch((err: Error) => {
         setUser(null);
         if (!(err instanceof SignedOutError)) setError(err.message);
@@ -61,6 +66,16 @@ export function App() {
       .catch(fail)
       .finally(() => setLoading(false));
   }, [user]);
+
+  function signedIn(next: User) {
+    setUser(next);
+    setScreen(next.role === "adjuster" ? "adjuster" : "clinical");
+  }
+
+  async function route(status: "clinical_review" | "ready", note: string) {
+    if (!caseId) return;
+    applySaved(caseId, await postRoute(caseId, status, note));
+  }
 
   async function signOut() {
     await logout();
@@ -175,6 +190,7 @@ export function App() {
               ...row,
               needs_review: next.extraction.medications.filter((item) => item.review_required).length,
               rule_flags: next.findings.flag_count,
+              route: next.route.status,
             }
           : row,
       ),
@@ -188,7 +204,7 @@ export function App() {
   const viewStamp = useMemo(() => `${Date.now()}`, [caseId, page, user?.username]);
 
   if (user === undefined) return <div className="login" />;
-  if (user === null) return <Login onSignedIn={setUser} />;
+  if (user === null) return <Login onSignedIn={signedIn} />;
   const canReview = user.permissions.includes("review");
 
   return (
@@ -214,6 +230,8 @@ export function App() {
                 {item.medication_count} medications
                 {item.needs_review ? ` · ${item.needs_review} to review` : ""}
                 {item.rule_flags ? ` · ${item.rule_flags} rule ${item.rule_flags === 1 ? "flag" : "flags"}` : ""}
+                {item.route === "clinical_review" ? " · in clinical review" : ""}
+                {item.route === "ready" ? " · evidence ready" : ""}
                 {item.estimated_cost_usd != null
                   ? ` · ${formatUsd(item.estimated_cost_usd)}${item.hypothetical ? " hyp." : ""}`
                   : ""}
@@ -230,6 +248,26 @@ export function App() {
             <p className="kicker">Synthetic fictional record</p>
             <h2>{detail?.title || "Review"}</h2>
             <p className="summary">{detail?.summary}</p>
+          </div>
+          <div className="screens" role="tablist" aria-label="Screen">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={screen === "adjuster"}
+              className={screen === "adjuster" ? "active" : ""}
+              onClick={() => setScreen("adjuster")}
+            >
+              Adjuster
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={screen === "clinical"}
+              className={screen === "clinical" ? "active" : ""}
+              onClick={() => setScreen("clinical")}
+            >
+              Clinical reviewer
+            </button>
           </div>
           <div className="reviewer">
             Signed in as
@@ -272,7 +310,17 @@ export function App() {
         ) : null}
       </main>
 
-      {detail ? (
+      {detail && screen === "adjuster" ? (
+        <AdjusterColumn
+          key={caseId}
+          detail={detail}
+          canRoute={user.permissions.includes("route")}
+          selectedId={selectedId}
+          onFocus={focus}
+          onEvidence={focusEvidence}
+          onRoute={route}
+        />
+      ) : detail ? (
         <ReviewColumn
           key={caseId}
           detail={detail}

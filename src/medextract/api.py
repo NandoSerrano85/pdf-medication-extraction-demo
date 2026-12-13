@@ -32,6 +32,7 @@ from medextract.auth import (
     session_secret,
 )
 from medextract.clinical import evaluate_rules, load_rules
+from medextract.facts import case_facts
 from medextract.models import FIELDS, FieldName
 from medextract.paths import output_dir, repo_root, review_dir, samples_dir
 from medextract.pdftext import match_word_boxes, render_page_png, text_search_rects
@@ -40,7 +41,9 @@ from medextract.review import (
     apply_decision,
     load_for_review,
     read_audit,
+    read_route,
     reset_review,
+    route_case,
 )
 
 _CASE_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}$")
@@ -58,6 +61,11 @@ class DecisionBody(BaseModel):
     action: str = Field(pattern="^(edit|approve|reject)$")
     value: str | None = Field(default=None, max_length=_MAX_TEXT)
     page: int | None = None
+
+
+class RouteBody(BaseModel):
+    status: str = Field(pattern="^(clinical_review|ready)$")
+    note: str = Field(default="", max_length=_MAX_TEXT)
 
 
 class LoginBody(BaseModel):
@@ -122,6 +130,7 @@ def create_app(
 
     can_view = Depends(require("view"))
     can_review = Depends(require("review"))
+    can_route = Depends(require("route"))
     can_read_log = Depends(require("access_log"))
 
     @app.post("/api/login")
@@ -183,6 +192,7 @@ def create_app(
                 "medication_count": 0,
                 "needs_review": 0,
                 "rule_flags": 0,
+                "route": read_route(case_id, reviews=app.state.reviews)["status"],
                 "mode": None,
                 "estimated_cost_usd": None,
                 "hypothetical": None,
@@ -229,6 +239,8 @@ def create_app(
             "review_stale": stale,
             "audit": _audit_payload(case_id, app.state.reviews),
             "findings": evaluate_rules(extraction),
+            "facts": case_facts(extraction),
+            "route": read_route(case_id, reviews=app.state.reviews),
             "extraction": extraction.model_dump(mode="json"),
         }
 
@@ -332,6 +344,8 @@ def create_app(
             "audit": _audit_payload(case_id, app.state.reviews),
             "event": event.model_dump(mode="json"),
             "findings": evaluate_rules(extraction),
+            "facts": case_facts(extraction),
+            "route": read_route(case_id, reviews=app.state.reviews),
             "extraction": extraction.model_dump(mode="json"),
         }
 
@@ -354,6 +368,46 @@ def create_app(
             "review_stale": False,
             "audit": _audit_payload(case_id, app.state.reviews),
             "findings": evaluate_rules(extraction),
+            "facts": case_facts(extraction),
+            "route": read_route(case_id, reviews=app.state.reviews),
+            "extraction": extraction.model_dump(mode="json"),
+        }
+
+    @app.post("/api/cases/{case_id}/route")
+    def route(case_id: str, body: RouteBody, user: User = can_route) -> dict:
+        _check_id(case_id)
+        try:
+            extraction, stale = load_for_review(
+                case_id, outputs=app.state.outputs, reviews=app.state.reviews
+            )
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        waiting = sum(1 for item in extraction.medications if item.review_required)
+        if body.status == "ready" and waiting:
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    f"{waiting} medication(s) still have values waiting for clinical "
+                    "review. Send the case to clinical review first."
+                ),
+            )
+        route_case(
+            case_id,
+            status=body.status,
+            note=body.note,
+            reviewer=user.username,
+            outputs=app.state.outputs,
+            reviews=app.state.reviews,
+        )
+        meta = _case_meta(app.state.samples, case_id)
+        return {
+            "title": meta.get("title") or case_id,
+            "summary": meta.get("summary") or "",
+            "review_stale": stale,
+            "audit": _audit_payload(case_id, app.state.reviews),
+            "findings": evaluate_rules(extraction),
+            "facts": case_facts(extraction),
+            "route": read_route(case_id, reviews=app.state.reviews),
             "extraction": extraction.model_dump(mode="json"),
         }
 
