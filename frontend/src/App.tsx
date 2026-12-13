@@ -321,7 +321,9 @@ export function App() {
 
       {detail ? (
         <ReviewColumn
-          key={caseId}
+          // Keyed on the packet that is loaded, not the one being fetched, so
+          // the column starts fresh only once the new packet's data is here.
+          key={detail.extraction.case_id}
           detail={detail}
           selectedId={selectedId}
           selectedField={selectedField}
