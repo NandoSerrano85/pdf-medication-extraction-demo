@@ -72,6 +72,12 @@ export function ReviewColumn({
         </p>
       </div>
 
+      {detail.route.status === "clinical_review" ? (
+        <div className="banner">
+          Sent to clinical review by {detail.route.by}
+          {detail.route.note ? `: ${detail.route.note}` : "."}
+        </div>
+      ) : null}
       <Findings findings={detail.findings} onEvidence={onEvidence} />
 
       {extraction.medications.map((medication) => (
@@ -210,6 +216,7 @@ function statusClass(status: string): string {
 function formatAudit(event: AuditEvent): string {
   const when = event.ts.replace("T", " ").replace("+00:00", " UTC");
   if (event.action === "reset") return `${when} · ${event.reviewer} reset local edits`;
+  if (event.action === "route") return `${when} · ${event.reviewer} routed the case (${event.new_value})`;
   const target = [event.medication_id, event.field].filter(Boolean).join(" · ");
   const change =
     event.action === "edit"

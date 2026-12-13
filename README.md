@@ -77,7 +77,7 @@ Open http://127.0.0.1:5173 and sign in with a demo account:
 | Username | Password | Role | Can |
 | --- | --- | --- | --- |
 | `nurse` | `nurse-demo` | clinician | read cases, correct values |
-| `adjuster` | `adjuster-demo` | adjuster | read cases |
+| `adjuster` | `adjuster-demo` | adjuster | read cases, route a case |
 | `admin` | `admin-demo` | admin | read cases, read the access log |
 
 Click a value or its page chip to jump to that page and highlight the source. As `nurse`, edit, approve, or reject a value. The audit log records who changed what and when. Reset drops the local corrections and keeps the log. Nothing in the review flow calls an LLM.
@@ -169,7 +169,25 @@ Offline runs do not call an API and nothing is billed. Token counts are `charact
 
 A live run replaces the character estimate with the provider's token counts and prices the model that actually ran.
 
-## Review screen
+## Two screens
+
+There is one screen for the adjuster and one for the nurse or physician reviewer. The screen follows the role at sign-in, and the tabs in the header switch between them. What a role may change is enforced by the server, so an adjuster who opens the clinical screen still cannot edit a value.
+
+### Adjuster screen
+
+![Adjuster screen: case status, request details, rule findings and the medication table beside a scanned page](docs/review-adjuster.png)
+
+The adjuster screen is the evidence in one column, read-only:
+
+- **Case status**: where the case was routed, and counts of medications, values still waiting for clinical review, and rule flags.
+- **Request**: the labeled header lines of the packet (patient, record number, requesting provider, request date), each with the page it was read from. A label the packet does not carry is left out, not guessed.
+- **Medication rules**: the same findings the reviewer sees.
+- **Medications**: one row each, with a page link.
+- **Route this case**: send it to clinical review with a note, or mark the evidence ready. The server refuses "ready" while any value still waits for review. Routing is written to the audit log.
+
+Routing is not a decision. Nothing in this tool approves or denies a request.
+
+### Clinical reviewer screen
 
 The UI is a Vite + React + TypeScript frontend and a FastAPI backend. The page image sits next to the extracted fields. A citation scrolls the page into view and draws a highlight. On a typed page the highlight comes from the PDF text layer. On a scanned page it comes from the word boxes saved at extract time.
 
@@ -179,6 +197,8 @@ Each value carries two separate statuses:
 
 - `validation_status` is the machine's verdict, `accepted` or `needs_review`, with the reason shown under the value ("start date not found"). A reviewer never changes it.
 - `review_required` means the value is still waiting for a person. Approving, editing, or rejecting it clears the flag. A rejection counts as a decision: the value stays in the record, marked rejected.
+
+When the adjuster has sent a case to clinical review, the note they wrote shows at the top of this screen.
 
 A medication shows **Needs review** until every flagged value on it has a decision. Then it shows **Reviewed**, and the case's count in the sidebar goes down. A medication that was never flagged shows **Machine-accepted**. Reset brings the flags back.
 
@@ -194,7 +214,7 @@ Every API route except `/api/health` and `/api/login` needs a session.
 
 - **Accounts** are in `config/users.yaml`, each with a scrypt password hash and one role. `python -m medextract hash-password` makes a hash. Point `MEDEXTRACT_USERS` at another file to use your own accounts.
 - **Sessions** are a signed cookie that expires after 8 hours. It is HttpOnly and SameSite=Strict. Set `MEDEXTRACT_SECRET` to keep sessions across a restart, and `MEDEXTRACT_COOKIE_SECURE=1` when serving over HTTPS. Removing an account from the file ends its session on the next request.
-- **Roles** are checked on the server. An adjuster or admin who posts a correction gets a 403, and the screen hides the edit buttons for them.
+- **Roles** are checked on the server. An adjuster or admin who posts a correction gets a 403, and the screen hides the edit buttons for them. Only an adjuster can route a case.
 - **Failed sign-ins**: five in five minutes locks that username until the window passes. A wrong password and an unknown username return the same answer.
 - **Access log**: `data/review/access.jsonl` records every sign-in, failed sign-in, refusal, case opened, and page image served, with the user, role, and time. Page images are sent with `Cache-Control: no-store`, so each look at a page is a request and a log line. The `admin` role reads the log on screen or from `GET /api/access-log`.
 
@@ -219,7 +239,7 @@ make typecheck # tsc
 npm --prefix frontend test
 ```
 
-`tests/test_clinical_rules.py` covers each rule type, the page evidence on every finding, and the three flags above. `tests/test_auth.py` covers sign-in, lockout, session expiry and tampering, what each role is refused, and the access log. `tests/test_hardening.py` covers concurrent saves and reads, oversized and out-of-range input, a damaged audit line, and a cut-off or refused model reply. The live providers are tested with stubbed clients. No test calls a real API.
+`tests/test_clinical_rules.py` covers each rule type, the page evidence on every finding, and the three flags above. `tests/test_adjuster.py` covers the request details, routing, and who may route. `tests/test_auth.py` covers sign-in, lockout, session expiry and tampering, what each role is refused, and the access log. `tests/test_hardening.py` covers concurrent saves and reads, oversized and out-of-range input, a damaged audit line, and a cut-off or refused model reply. The live providers are tested with stubbed clients. No test calls a real API.
 
 GitHub Actions (`.github/workflows/ci.yml`) installs Tesseract, runs ruff and pytest, runs the offline extract and eval, then typechecks and tests the frontend.
 

@@ -170,6 +170,72 @@ def reset_review(
         return extraction
 
 
+ROUTES = {
+    "clinical_review": "Sent to clinical review",
+    "ready": "Evidence ready for the adjuster's decision",
+}
+
+
+def route_path(case_id: str, root: Path | None = None) -> Path:
+    return (root or review_dir()) / f"{case_id}.route.json"
+
+
+def read_route(case_id: str, *, reviews: Path | None = None) -> dict:
+    path = route_path(case_id, reviews)
+    if not path.is_file():
+        return {"status": "new", "label": "Not routed yet", "note": "", "by": None, "ts": None}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError:
+        data = {}
+    status = data.get("status") if data.get("status") in ROUTES else "new"
+    return {
+        "status": status,
+        "label": ROUTES.get(status, "Not routed yet"),
+        "note": str(data.get("note") or ""),
+        "by": data.get("by"),
+        "ts": data.get("ts"),
+    }
+
+
+def route_case(
+    case_id: str,
+    *,
+    status: str,
+    note: str,
+    reviewer: str,
+    outputs: Path | None = None,
+    reviews: Path | None = None,
+) -> dict:
+    """Record where the adjuster sent the case. This is routing, not a decision."""
+
+    if status not in ROUTES:
+        raise ValueError("status must be clinical_review or ready")
+    with _LOCK:
+        load_for_review(case_id, outputs=outputs, reviews=reviews)
+        previous = read_route(case_id, reviews=reviews)
+        record = {
+            "status": status,
+            "note": " ".join(note.split())[:500],
+            "by": reviewer_name(reviewer),
+            "ts": _now(),
+        }
+        write_text_atomic(route_path(case_id, reviews), json.dumps(record, indent=2) + "\n")
+        event = AuditEvent(
+            id=str(uuid.uuid4()),
+            ts=record["ts"],
+            reviewer=record["by"],
+            case_id=case_id,
+            medication_id=None,
+            field=None,
+            action="route",
+            old_value=previous["status"],
+            new_value=f"{status}: {record['note']}" if record["note"] else status,
+        )
+        _append_audit(event, reviews)
+    return read_route(case_id, reviews=reviews)
+
+
 def read_audit(
     case_id: str | None = None,
     *,

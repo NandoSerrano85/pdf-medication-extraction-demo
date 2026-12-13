@@ -138,7 +138,7 @@ class AuditEvent(BaseModel):
     case_id: str
     medication_id: str | None
     field: str | None
-    action: Literal["edit", "approve", "reject", "reset"]
+    action: Literal["edit", "approve", "reject", "reset", "route"]
     old_value: str | None = None
     new_value: str | None = None
     old_human_status: str | None = None

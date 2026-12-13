@@ -93,6 +93,21 @@ export interface RuleFindings {
   findings: Finding[];
 }
 
+export interface Fact {
+  label: string;
+  value: string;
+  page: number;
+  source_text: string;
+}
+
+export interface Route {
+  status: "new" | "clinical_review" | "ready";
+  label: string;
+  note: string;
+  by: string | null;
+  ts: string | null;
+}
+
 export interface User {
   username: string;
   name: string;
@@ -118,6 +133,7 @@ export interface CaseSummary {
   medication_count: number;
   needs_review: number;
   rule_flags: number;
+  route: Route["status"];
   mode: string | null;
   estimated_cost_usd: number | null;
   hypothetical: boolean | null;
@@ -129,6 +145,8 @@ export interface CaseDetail {
   review_stale: boolean;
   audit: AuditEvent[];
   findings: RuleFindings;
+  facts: Fact[];
+  route: Route;
   extraction: Extraction;
 }
 
