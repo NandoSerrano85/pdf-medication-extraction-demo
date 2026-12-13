@@ -44,9 +44,9 @@ flowchart TD
   files --> ui[Review UI]
 ```
 
-Offline mode is the default. It is a deterministic rules parser over the page text, not a recording of the answer key. If `ANTHROPIC_API_KEY` is set, `auto` calls Claude. If only `OPENAI_API_KEY` is set, it calls OpenAI. A failed live call stops with an error. It does not quietly switch to the rules parser.
+Offline mode is the default. It is a deterministic rules parser over the page text, not a recording of the answer key. If `ANTHROPIC_API_KEY` is set, `auto` calls Claude. If only `OPENAI_API_KEY` is set, it calls OpenAI. A failed live call stops with an error, and so does a reply that is cut off or refused. It does not quietly switch to the rules parser or save an empty result.
 
-Word boxes for scanned pages are computed during extraction and stored in `outputs/<case>/ocr_boxes.json`. The review API reads that file when you click a citation. It does not run Tesseract on the request.
+Word boxes for scanned pages are computed during extraction and stored in `outputs/<case>/ocr_boxes.json`, for cases that have a scanned page. The review API reads that file when you click a citation. It does not run Tesseract on the request.
 
 ## Quickstart
 
@@ -81,6 +81,8 @@ python -m medextract eval
 ```
 
 Optional model overrides: `ANTHROPIC_MODEL`, `OPENAI_MODEL`. Defaults are in `config/settings.yaml` (`claude-sonnet-5-5`, `gpt-4o-mini`).
+
+The Claude call caps its output at `max_output_tokens` in the same file (16,000). The default Claude model thinks before it answers, and that thinking counts against the cap. If a reply still hits the cap, the run fails and names the setting to raise. No extraction file is written.
 
 ### Docker
 
@@ -135,11 +137,27 @@ The UI is a Vite + React + TypeScript frontend and a FastAPI backend. The page i
 
 Corrections are stored in `data/review/` (gitignored) and appended to an audit log: reviewer, time, medication, field, old value, new value. The original `extraction.json` is not overwritten. There is no login. The reviewer name is a header you set in the page.
 
+Each value carries two separate statuses:
+
+- `validation_status` is the machine's verdict, `accepted` or `needs_review`, with the reason shown under the value ("start date not found"). A reviewer never changes it.
+- `review_required` means the value is still waiting for a person. Approving, editing, or rejecting it clears the flag. A rejection counts as a decision: the value stays in the record, marked rejected.
+
+A medication shows **Needs review** until every flagged value on it has a decision. Then it shows **Reviewed**, and the case's count in the sidebar goes down. A medication that was never flagged shows **Machine-accepted**. Reset brings the flags back.
+
 ![Melatonin flagged for a missing date and prescriber, with an audited dose edit](docs/review-audit.png)
 
 A narrow window stacks the case list, the page, and the table. Clicking a citation scrolls the page into view.
 
 ![Narrow layout with the cited page in view](docs/review-mobile.png)
+
+### Under load and bad input
+
+- Review, extraction, and OCR files are written to a temp file and renamed, so a read during a save never sees half a file.
+- A damaged line in the audit log is skipped. It does not stop a case from loading.
+- Edit values and highlight queries are capped at 500 characters. Longer input gets a 422. A page outside the document gets a 404.
+- A failed save shows a message in the review column. A save that returns after you switched cases is ignored.
+
+With 48 clients at once mixing page renders, highlight lookups, saves, and reads, 3,000 requests returned no errors at about 160 requests per second. That is one run on one development container, not a capacity figure.
 
 ## Tests and CI
 
@@ -149,6 +167,8 @@ make lint      # ruff
 make typecheck # tsc
 npm --prefix frontend test
 ```
+
+`tests/test_hardening.py` covers concurrent saves and reads, oversized and out-of-range input, a damaged audit line, and a cut-off or refused model reply. The live providers are tested with stubbed clients. No test calls a real API.
 
 GitHub Actions (`.github/workflows/ci.yml`) installs Tesseract, runs ruff and pytest, runs the offline extract and eval, then typechecks and tests the frontend.
 
@@ -165,6 +185,7 @@ Regenerating changes pixels, so OCR of the scans can move. Re-read the eval repo
 
 - **Synthetic data only.** These are not real patients. Do not upload protected health information.
 - **Not a HIPAA product.** There is no access control, no encryption story, no audit of who viewed a file, and no business associate agreement. The review API trusts the `X-Reviewer` header.
+- **One local server process.** Saves are serialized by a lock inside the process. With more than one worker process, two reviewers' saves can overwrite each other. `docker compose up` publishes port 8000 on every network interface of the host, with no login, so keep it on a network you trust.
 - **Not for clinical use.** A miss or a wrong dose is possible. The chlorthalidone line is missed on purpose by the rules, because the dose is spelled out. A medication that is never extracted does not appear on the review screen. The eval is how you see those misses.
 - **The committed scores are the offline parser plus Tesseract**, not a live Claude or OpenAI run. A live model can do better or worse. This repo does not claim a clinical accuracy number.
 - **The scans are clean.** They are slightly skewed and lightly noised so Tesseract can still read them. A phone photo, a stamp across the dose, or a worse resolution would score lower. The perfect scanned F1 is a property of these files, not of OCR in general.
@@ -179,6 +200,8 @@ Regenerating changes pixels, so OCR of the scans can move. Re-read the eval repo
 ```
 src/medextract/     pipeline, providers, API
 frontend/           review UI
+scripts/            sample generator and the dev server script
+tests/              pytest suite
 data/samples/       committed synthetic PDFs
 data/ground_truth/  hand labels
 config/             model names and the price table
