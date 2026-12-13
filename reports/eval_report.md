@@ -2,7 +2,7 @@
 
 Synthetic fictional charts only. Scores are for this demo's extractor, not a clinical validation.
 
-Generated 2026-12-13T19:43:42+00:00. Cases: 5.
+Generated 2026-12-13T23:47:26+00:00. Cases: 5.
 
 Matching is exact on normalized values. US month/day order is assumed for numeric dates.
 A field with no value on either side is ignored. A mismatch counts as both a false positive and a false negative.
@@ -72,12 +72,65 @@ Field page accuracy (true-positive values): 1.000.
 | case-vega-copd | 5 | 5 | 1.000 | 1.000 | 1.000 | 1.000 |
 | case-adler-thyroid | 4 | 4 | 1.000 | 1.000 | 1.000 | 1.000 |
 | case-singh-scan | 6 | 6 | 1.000 | 1.000 | 1.000 | 1.000 |
+| holdout-okafor-mixed | 5 | 2 | 0.571 | 0.452 | 0.000 | 1.000 |
+| messy-ruiz-table | 5 | 5 | 1.000 | 1.000 | 1.000 | 1.000 |
+| messy-park-sig | 4 | 4 | 1.000 | 1.000 | 1.000 | 1.000 |
+| messy-ito-discharge | 4 | 4 | 1.000 | 1.000 | 1.000 | 1.000 |
+
+## Set: holdout (1 cases)
+
+Scored apart from the numbers above. The Overall, Typed and Scanned sections cover the core set only.
+
+| Field | TP | FP | FN | Precision | Recall | F1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| medication_name | 2 | 0 | 3 | 1.000 | 0.400 | 0.571 |
+| dose | 2 | 0 | 3 | 1.000 | 0.400 | 0.571 |
+| frequency | 2 | 0 | 3 | 1.000 | 0.400 | 0.571 |
+| start_date | 0 | 0 | 4 | n/a | 0.000 | n/a |
+| prescriber | 1 | 1 | 3 | 0.500 | 0.250 | 0.333 |
+| fields micro | 7 | 1 | 16 | 0.875 | 0.304 | 0.452 |
+| medication (name) | 2 | 0 | 3 | 1.000 | 0.400 | 0.571 |
+
+Exact match (all fields and page): 0.000 (0/5).
+
+Page citation accuracy (aligned medications): 1.000.
+
+Field page accuracy (true-positive values): 1.000.
+
+## Set: messy (3 cases)
+
+Scored apart from the numbers above. The Overall, Typed and Scanned sections cover the core set only.
+
+| Field | TP | FP | FN | Precision | Recall | F1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| medication_name | 13 | 0 | 0 | 1.000 | 1.000 | 1.000 |
+| dose | 13 | 0 | 0 | 1.000 | 1.000 | 1.000 |
+| frequency | 13 | 0 | 0 | 1.000 | 1.000 | 1.000 |
+| start_date | 12 | 0 | 0 | 1.000 | 1.000 | 1.000 |
+| prescriber | 12 | 0 | 0 | 1.000 | 1.000 | 1.000 |
+| fields micro | 63 | 0 | 0 | 1.000 | 1.000 | 1.000 |
+| medication (name) | 13 | 0 | 0 | 1.000 | 1.000 | 1.000 |
+
+Exact match (all fields and page): 1.000 (13/13).
+
+Page citation accuracy (aligned medications): 1.000.
+
+Field page accuracy (true-positive values): 1.000.
 
 ## Misses and extras
 
 ### case-hale-htn
 
 - missing_medication `chlorthalidone` medication_name (typed): expected `chlorthalidone` actual ``
+
+### holdout-okafor-mixed
+
+- missing_field `amlodipine` start_date (typed): expected `2025-03-04` actual ``
+- value_mismatch `amlodipine` prescriber (typed): expected `Dr. Omar Reyes` actual `Dr. Priya Shah`
+- missing_field `insulin lispro` start_date (typed): expected `2025-08-09` actual ``
+- missing_medication `carvedilol` medication_name (typed): expected `carvedilol` actual ``
+- missing_medication `metformin er` medication_name (typed): expected `metformin er` actual ``
+- missing_medication `vitamin d3` medication_name (typed): expected `vitamin d3` actual ``
 
 ## Cost per case
 

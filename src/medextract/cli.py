@@ -21,6 +21,12 @@ def main(argv: list[str] | None = None) -> int:
     extract.add_argument("--all", action="store_true", help="Extract data/samples")
     extract.add_argument("--pdf", type=str, default="", help="Path to one PDF")
     extract.add_argument(
+        "--dir",
+        type=str,
+        default="",
+        help="Extract every PDF in a folder (for example data/inbox)",
+    )
+    extract.add_argument(
         "--provider",
         default="auto",
         choices=["auto", "offline", "anthropic", "openai"],
@@ -81,6 +87,20 @@ def _extract(args: argparse.Namespace) -> int:
         _print_case(extraction)
         print(f"wrote {path}")
         return 0
+    if args.dir:
+        from pathlib import Path
+
+        from medextract.pipeline import extract_folder
+
+        done, failed = extract_folder(Path(args.dir), provider=provider)
+        for extraction in done:
+            _print_case(extraction)
+        for name, reason in failed:
+            print(f"failed  {name}: {reason}", file=sys.stderr)
+        print(f"{len(done)} case(s) in outputs/, {len(failed)} failed")
+        if not done and not failed:
+            print(f"No PDFs in {args.dir}", file=sys.stderr)
+        return 1 if failed or not done else 0
     if not args.all and not list(samples_dir().glob("*.pdf")):
         print("No sample PDFs. Run python scripts/generate_samples.py", file=sys.stderr)
         return 1

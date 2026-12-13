@@ -35,6 +35,38 @@
       "title": "Heart-failure referral, scanned",
       "summary": "Image-only referral, medication list, and addendum. No text layer.",
       "synthetic": true
+    },
+    {
+      "case_id": "messy-ruiz-table",
+      "file": "messy-ruiz-table.pdf",
+      "title": "Neuropathy request, table layout",
+      "summary": "Messy layout: the medication list is a five-column table, and a new order uses the verb 'added'.",
+      "synthetic": true,
+      "set": "messy"
+    },
+    {
+      "case_id": "messy-park-sig",
+      "file": "messy-park-sig.pdf",
+      "title": "Pharmacy printout, shorthand",
+      "summary": "Messy layout: brand names with the generic in brackets, pharmacy shorthand, and dashes between fields.",
+      "synthetic": true,
+      "set": "messy"
+    },
+    {
+      "case_id": "messy-ito-discharge",
+      "file": "messy-ito-discharge.pdf",
+      "title": "Discharge summary, action prefixes",
+      "summary": "Messy layout: each order starts with CONTINUE, NEW, CHANGED or STOPPED, with dates in running text.",
+      "synthetic": true,
+      "set": "messy"
+    },
+    {
+      "case_id": "holdout-okafor-mixed",
+      "file": "holdout-okafor-mixed.pdf",
+      "title": "Held-out packet, mixed phrasing",
+      "summary": "Held out: written after the parser was changed and never used to tune it.",
+      "synthetic": true,
+      "set": "holdout"
     }
   ]
 }

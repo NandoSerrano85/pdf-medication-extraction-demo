@@ -18,6 +18,12 @@ import { ReviewColumn } from "./components/ReviewColumn";
 import { formatUsd } from "./lib/format";
 import type { CaseDetail, CaseSummary, Evidence, FieldKey, Medication, Rect, User } from "./types";
 
+const SET_LABELS: Record<string, string> = {
+  messy: "Messy layout",
+  holdout: "Held out",
+  inbox: "Inbox",
+};
+
 export function App() {
   const [cases, setCases] = useState<CaseSummary[]>([]);
   const [caseId, setCaseId] = useState<string | null>(null);
@@ -66,6 +72,17 @@ export function App() {
       .catch(fail)
       .finally(() => setLoading(false));
   }, [user]);
+
+  // Change the case and the page in one update. The next case may have fewer
+  // pages, and the old page number must not be requested for it.
+  function openCase(next: string) {
+    if (next === caseId) return;
+    setDetail(null);
+    setPage(1);
+    setSnippet("");
+    setSelectedId(null);
+    setCaseId(next);
+  }
 
   function signedIn(next: User) {
     setUser(next);
@@ -223,9 +240,10 @@ export function App() {
               key={item.case_id}
               type="button"
               className={item.case_id === caseId ? "active" : ""}
-              onClick={() => setCaseId(item.case_id)}
+              onClick={() => openCase(item.case_id)}
             >
               <strong>{item.title}</strong>
+              {item.set !== "core" ? <em className="set-tag">{SET_LABELS[item.set] || item.set}</em> : null}
               <span>
                 {item.medication_count} medications
                 {item.needs_review ? ` · ${item.needs_review} to review` : ""}

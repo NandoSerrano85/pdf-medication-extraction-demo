@@ -161,6 +161,7 @@ def test_sample_cases_produce_the_documented_flags(sample_extractions):
             if item["status"] == "flag"
         )
         for case_id, extraction in by_id.items()
+        if not case_id.startswith("holdout-")
     }
     assert flagged == {
         "case-hale-htn": [],
@@ -168,6 +169,9 @@ def test_sample_cases_produce_the_documented_flags(sample_extractions):
         "case-vega-copd": ["MED-002"],
         "case-adler-thyroid": ["MED-005"],
         "case-singh-scan": ["MED-003"],
+        "messy-ruiz-table": ["MED-002"],
+        "messy-park-sig": ["MED-001", "MED-003"],
+        "messy-ito-discharge": ["MED-005"],
     }
     for extraction in by_id.values():
         for finding in evaluate_rules(extraction)["findings"]:

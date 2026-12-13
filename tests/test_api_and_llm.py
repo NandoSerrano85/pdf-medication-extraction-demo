@@ -56,6 +56,7 @@ def _client(tmp_path: Path, user: str | None = "nurse") -> TestClient:
         outputs=tmp_path / "outputs",
         reviews=tmp_path / "review",
         samples=tmp_path / "samples",
+        inbox=tmp_path / "inbox",
     )
     client = TestClient(app)
     return sign_in(client, user) if user else client

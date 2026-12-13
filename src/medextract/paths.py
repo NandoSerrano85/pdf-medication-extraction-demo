@@ -47,6 +47,15 @@ def ground_truth_dir() -> Path:
     return repo_root() / "data" / "ground_truth"
 
 
+def inbox_dir() -> Path:
+    """Where new PDFs are dropped. Its contents are not committed."""
+
+    override = os.environ.get("MEDEXTRACT_INBOX")
+    if override:
+        return Path(override).resolve()
+    return repo_root() / "data" / "inbox"
+
+
 def fixtures_dir() -> Path:
     override = os.environ.get("MEDEXTRACT_FIXTURES")
     if override:
