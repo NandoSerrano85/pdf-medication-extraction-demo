@@ -1,0 +1,60 @@
+{
+  "case_id": "case-singh-scan",
+  "synthetic": true,
+  "medications": [
+    {
+      "medication_name": "warfarin",
+      "dose": "5 mg",
+      "frequency": "once daily",
+      "start_date": "2022-10-19",
+      "prescriber": "Dr. Andre Wallace",
+      "source_page": 2,
+      "source_kind": "scanned"
+    },
+    {
+      "medication_name": "metoprolol succinate",
+      "dose": "50 mg",
+      "frequency": "once daily",
+      "start_date": "2022-10-19",
+      "prescriber": "Dr. Andre Wallace",
+      "source_page": 2,
+      "source_kind": "scanned"
+    },
+    {
+      "medication_name": "furosemide",
+      "dose": "40 mg",
+      "frequency": "once daily",
+      "start_date": "2023-07-30",
+      "prescriber": "Dr. Andre Wallace",
+      "source_page": 2,
+      "source_kind": "scanned"
+    },
+    {
+      "medication_name": "atorvastatin",
+      "dose": "40 mg",
+      "frequency": "at bedtime",
+      "start_date": "2022-10-19",
+      "prescriber": "Dr. Andre Wallace",
+      "source_page": 2,
+      "source_kind": "scanned"
+    },
+    {
+      "medication_name": "potassium chloride",
+      "dose": "20 mEq",
+      "frequency": "once daily",
+      "start_date": "2023-07-30",
+      "prescriber": "Dr. Andre Wallace",
+      "source_page": 3,
+      "source_kind": "scanned"
+    },
+    {
+      "medication_name": "spironolactone",
+      "dose": "25 mg",
+      "frequency": "once daily",
+      "start_date": "2024-03-12",
+      "prescriber": "Dr. Andre Wallace",
+      "source_page": 3,
+      "source_kind": "scanned"
+    }
+  ]
+}

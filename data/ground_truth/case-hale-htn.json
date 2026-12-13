@@ -1,0 +1,61 @@
+{
+  "case_id": "case-hale-htn",
+  "synthetic": true,
+  "medications": [
+    {
+      "medication_name": "chlorthalidone",
+      "dose": "25 mg",
+      "frequency": "once daily",
+      "start_date": null,
+      "prescriber": null,
+      "source_page": 1,
+      "source_kind": "typed",
+      "note": "Written as 'twenty five mg each morning' with no numeric dose and no start date."
+    },
+    {
+      "medication_name": "amlodipine",
+      "dose": "5 mg",
+      "frequency": "once daily",
+      "start_date": "2025-11-02",
+      "prescriber": "Dr. Elena Cho",
+      "source_page": 2,
+      "source_kind": "typed"
+    },
+    {
+      "medication_name": "lisinopril",
+      "dose": "10 mg",
+      "frequency": "once daily",
+      "start_date": "2024-01-15",
+      "prescriber": "Dr. Elena Cho",
+      "source_page": 3,
+      "source_kind": "typed"
+    },
+    {
+      "medication_name": "hydrochlorothiazide",
+      "dose": "25 mg",
+      "frequency": "once daily",
+      "start_date": "2024-01-15",
+      "prescriber": "Dr. Elena Cho",
+      "source_page": 3,
+      "source_kind": "typed"
+    },
+    {
+      "medication_name": "atorvastatin",
+      "dose": "20 mg",
+      "frequency": "at bedtime",
+      "start_date": "2022-06-01",
+      "prescriber": "Dr. Elena Cho",
+      "source_page": 3,
+      "source_kind": "typed"
+    },
+    {
+      "medication_name": "aspirin",
+      "dose": "81 mg",
+      "frequency": "once daily",
+      "start_date": "2022-06-01",
+      "prescriber": "Dr. Elena Cho",
+      "source_page": 3,
+      "source_kind": "typed"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "synthetic": true,
+  "cases": [
+    {
+      "case_id": "case-hale-htn",
+      "file": "case-hale-htn.pdf",
+      "title": "Hypertension treatment request",
+      "summary": "Typed request, progress note, medication list, and a messy fax page.",
+      "synthetic": true
+    },
+    {
+      "case_id": "case-okonkwo-dm",
+      "file": "case-okonkwo-dm.pdf",
+      "title": "Diabetes follow-up",
+      "summary": "Typed request, insulin change in a progress note, medication list, and a phone-note page.",
+      "synthetic": true
+    },
+    {
+      "case_id": "case-vega-copd",
+      "file": "case-vega-copd.pdf",
+      "title": "COPD exacerbation",
+      "summary": "Typed request, steroid order, inhaler list, and a scanned outside note.",
+      "synthetic": true
+    },
+    {
+      "case_id": "case-adler-thyroid",
+      "file": "case-adler-thyroid.pdf",
+      "title": "Thyroid and mood follow-up",
+      "summary": "Typed request, progress note, medication list, and an incomplete scrap page.",
+      "synthetic": true
+    },
+    {
+      "case_id": "case-singh-scan",
+      "file": "case-singh-scan.pdf",
+      "title": "Heart-failure referral, scanned",
+      "summary": "Image-only referral, medication list, and addendum. No text layer.",
+      "synthetic": true
+    }
+  ]
+}

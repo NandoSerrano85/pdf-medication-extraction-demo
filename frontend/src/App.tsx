@@ -1,0 +1,239 @@
+import { useEffect, useRef, useState } from "react";
+import { fetchCase, fetchCases, locate, postDecision, resetCase } from "./api";
+import { PageView } from "./components/PageView";
+import { ReviewColumn } from "./components/ReviewColumn";
+import { formatUsd } from "./lib/format";
+import type { CaseDetail, CaseSummary, FieldKey, Medication, Rect } from "./types";
+
+export function App() {
+  const [cases, setCases] = useState<CaseSummary[]>([]);
+  const [caseId, setCaseId] = useState<string | null>(null);
+  const [detail, setDetail] = useState<CaseDetail | null>(null);
+  const [reviewer, setReviewer] = useState(
+    () => localStorage.getItem("medextract-reviewer") || "demo-reviewer",
+  );
+  const [page, setPage] = useState(1);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedField, setSelectedField] = useState<FieldKey | null>(null);
+  const [snippet, setSnippet] = useState("");
+  const [jump, setJump] = useState(0);
+  const [rects, setRects] = useState<Rect[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  // The case on screen now. A save that returns after the reviewer switched
+  // cases must not replace the new case with the old one.
+  const currentCase = useRef<string | null>(null);
+  currentCase.current = caseId;
+
+  useEffect(() => {
+    fetchCases()
+      .then((rows) => {
+        setCases(rows);
+        if (rows[0]) setCaseId(rows[0].case_id);
+      })
+      .catch((err: Error) => setError(err.message || "The review API is not running."))
+      .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => {
+    if (!caseId) return;
+    let cancel = false;
+    setError(null);
+    setRects([]);
+    setSnippet("");
+    fetchCase(caseId)
+      .then((next) => {
+        if (cancel) return;
+        setDetail(next);
+        const first = next.extraction.medications[0];
+        setPage(first?.source_page || 1);
+        setSelectedId(first?.id || null);
+        setSelectedField(first ? "medication_name" : null);
+        setSnippet(first?.medication_name.source_text || first?.source_text || "");
+      })
+      .catch((err: Error) => {
+        if (!cancel) setError(err.message);
+      });
+    return () => {
+      cancel = true;
+    };
+  }, [caseId]);
+
+  useEffect(() => {
+    if (!caseId || !snippet) {
+      setRects([]);
+      return;
+    }
+    setRects([]);
+    let cancel = false;
+    locate(caseId, page, snippet)
+      .then((found) => {
+        if (!cancel) setRects(found);
+      })
+      .catch(() => {
+        if (!cancel) setRects([]);
+      });
+    return () => {
+      cancel = true;
+    };
+  }, [caseId, page, snippet]);
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (!detail) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+      if (event.key === "ArrowLeft") setPage((current) => Math.max(1, current - 1));
+      if (event.key === "ArrowRight") {
+        setPage((current) => Math.min(detail.extraction.page_count, current + 1));
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [detail]);
+
+  function focus(medication: Medication, field: FieldKey) {
+    const cell = medication[field];
+    setSelectedId(medication.id);
+    setSelectedField(field);
+    setSnippet(cell.source_text || medication.source_text || "");
+    setJump((value) => value + 1);
+    if (cell.page) setPage(cell.page);
+    else if (medication.source_page) setPage(medication.source_page);
+  }
+
+  async function decide(
+    medicationId: string,
+    field: FieldKey,
+    action: "edit" | "approve" | "reject",
+    value?: string,
+  ) {
+    if (!caseId) return;
+    const next = await postDecision(caseId, reviewer, {
+      medication_id: medicationId,
+      field,
+      action,
+      value,
+    });
+    applySaved(caseId, next);
+  }
+
+  async function reset() {
+    if (!caseId) return;
+    applySaved(caseId, await resetCase(caseId, reviewer));
+  }
+
+  function applySaved(savedCase: string, next: CaseDetail) {
+    setCases((rows) =>
+      rows.map((row) =>
+        row.case_id === savedCase
+          ? {
+              ...row,
+              needs_review: next.extraction.medications.filter((item) => item.review_required).length,
+            }
+          : row,
+      ),
+    );
+    if (currentCase.current === savedCase) setDetail(next);
+  }
+
+  const pageMeta = detail?.extraction.pages.find((item) => item.page === page);
+
+  return (
+    <div className="app">
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="mark">Rx</div>
+          <div>
+            <h1>MedExtract</h1>
+            <p>Citation-first review</p>
+          </div>
+        </div>
+        <div className="case-list">
+          {cases.map((item) => (
+            <button
+              key={item.case_id}
+              type="button"
+              className={item.case_id === caseId ? "active" : ""}
+              onClick={() => setCaseId(item.case_id)}
+            >
+              <strong>{item.title}</strong>
+              <span>
+                {item.medication_count} medications
+                {item.needs_review ? ` · ${item.needs_review} to review` : ""}
+                {item.estimated_cost_usd != null
+                  ? ` · ${formatUsd(item.estimated_cost_usd)}${item.hypothetical ? " hyp." : ""}`
+                  : ""}
+              </span>
+            </button>
+          ))}
+        </div>
+        <p className="foot">Synthetic packets only. Not a medical device and not for real patient files.</p>
+      </aside>
+
+      <main className="stage">
+        <div className="topbar">
+          <div>
+            <p className="kicker">Synthetic fictional record</p>
+            <h2>{detail?.title || "Review"}</h2>
+            <p className="summary">{detail?.summary}</p>
+          </div>
+          <label className="reviewer">
+            Reviewer
+            <input
+              value={reviewer}
+              maxLength={40}
+              onChange={(event) => {
+                setReviewer(event.target.value);
+                localStorage.setItem("medextract-reviewer", event.target.value);
+              }}
+            />
+          </label>
+        </div>
+        {error ? <div className="banner bad">{error}. Start the API with make serve.</div> : null}
+        {detail?.review_stale ? (
+          <div className="banner">
+            A newer extraction exists on disk. Reset edits to load it. Current corrections stay in the audit log.
+          </div>
+        ) : null}
+        {detail ? (
+          <div className="banner neutral">{detail.extraction.disclaimer}</div>
+        ) : null}
+        {loading ? <p>Loading cases…</p> : null}
+        {detail && caseId ? (
+          <PageView
+            caseId={caseId}
+            stamp={detail.extraction.mode}
+            page={page}
+            pageCount={detail.extraction.page_count}
+            kind={pageMeta?.kind || "text"}
+            rects={rects}
+            cited={Boolean(selectedId)}
+            snippet={snippet}
+            jump={jump}
+            onPage={setPage}
+          />
+        ) : null}
+        {detail?.extraction.warnings.length ? (
+          <div className="banner">
+            {detail.extraction.warnings.join(" ")}
+          </div>
+        ) : null}
+      </main>
+
+      {detail ? (
+        <ReviewColumn
+          key={caseId}
+          detail={detail}
+          selectedId={selectedId}
+          selectedField={selectedField}
+          onFocus={focus}
+          onDecide={decide}
+          onReset={reset}
+        />
+      ) : (
+        <aside className="review" />
+      )}
+    </div>
+  );
+}

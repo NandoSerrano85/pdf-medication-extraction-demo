@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "extraction.schema.json",
+  "title": "Medication extraction",
+  "description": "One synthetic case. Accepted fields must cite a page. This schema checks shape; the pipeline also rejects accepted values that have no page.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "case_id",
+    "synthetic",
+    "disclaimer",
+    "source_file",
+    "mode",
+    "model",
+    "extracted_at",
+    "page_count",
+    "pages",
+    "medications",
+    "usage",
+    "warnings"
+  ],
+  "properties": {
+    "case_id": { "type": "string", "minLength": 1 },
+    "synthetic": { "const": true },
+    "disclaimer": { "type": "string", "minLength": 1 },
+    "source_file": { "type": "string" },
+    "mode": { "enum": ["offline", "anthropic", "openai"] },
+    "model": { "type": "string" },
+    "extracted_at": { "type": "string" },
+    "page_count": { "type": "integer", "minimum": 1 },
+    "pages": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/page" }
+    },
+    "medications": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/medication" }
+    },
+    "usage": { "$ref": "#/$defs/usage" },
+    "warnings": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "$defs": {
+    "page": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["page", "kind", "char_count", "text"],
+      "properties": {
+        "page": { "type": "integer", "minimum": 1 },
+        "kind": { "enum": ["text", "ocr"] },
+        "char_count": { "type": "integer", "minimum": 0 },
+        "text": { "type": "string" }
+      }
+    },
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "raw",
+        "normalized",
+        "page",
+        "source_text",
+        "validation_status",
+        "review_required",
+        "reasons",
+        "human_status"
+      ],
+      "properties": {
+        "raw": { "type": ["string", "null"] },
+        "normalized": { "type": ["string", "null"] },
+        "page": { "type": ["integer", "null"], "minimum": 1 },
+        "source_text": { "type": ["string", "null"] },
+        "validation_status": { "enum": ["accepted", "needs_review"] },
+        "review_required": { "type": "boolean" },
+        "reasons": { "type": "array", "items": { "type": "string" } },
+        "human_status": { "enum": ["pending", "approved", "rejected", "edited"] }
+      }
+    },
+    "medication": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "medication_name",
+        "dose",
+        "frequency",
+        "start_date",
+        "prescriber",
+        "source_text",
+        "source_page",
+        "validation_status",
+        "review_required"
+      ],
+      "properties": {
+        "id": { "type": "string" },
+        "medication_name": { "$ref": "#/$defs/field" },
+        "dose": { "$ref": "#/$defs/field" },
+        "frequency": { "$ref": "#/$defs/field" },
+        "start_date": { "$ref": "#/$defs/field" },
+        "prescriber": { "$ref": "#/$defs/field" },
+        "source_text": { "type": "string" },
+        "source_page": { "type": ["integer", "null"] },
+        "validation_status": { "enum": ["accepted", "needs_review"] },
+        "review_required": { "type": "boolean" }
+      }
+    },
+    "usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "model",
+        "priced_model",
+        "input_tokens",
+        "output_tokens",
+        "token_source",
+        "estimated_cost_usd",
+        "hypothetical",
+        "pricing_note",
+        "input_usd_per_million",
+        "output_usd_per_million"
+      ],
+      "properties": {
+        "provider": { "enum": ["offline", "anthropic", "openai"] },
+        "model": { "type": "string" },
+        "priced_model": { "type": "string" },
+        "input_tokens": { "type": "integer", "minimum": 0 },
+        "output_tokens": { "type": "integer", "minimum": 0 },
+        "token_source": { "enum": ["provider_usage", "char_estimate"] },
+        "estimated_cost_usd": { "type": "number", "minimum": 0 },
+        "hypothetical": { "type": "boolean" },
+        "pricing_note": { "type": "string" },
+        "input_usd_per_million": { "type": ["number", "null"] },
+        "output_usd_per_million": { "type": ["number", "null"] }
+      }
+    }
+  }
+}

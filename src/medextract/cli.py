@@ -1,0 +1,135 @@
+"""Command line for extract, eval, and the review server."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+
+from medextract.evalscore import evaluate, write_report
+from medextract.paths import reports_dir
+from medextract.pipeline import extract_pdf, extract_samples, samples_dir
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="medextract",
+        description="Extract medications from synthetic PDFs. Offline unless an API key is set.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    extract = sub.add_parser("extract", help="Extract every sample case, or one PDF")
+    extract.add_argument("--all", action="store_true", help="Extract data/samples")
+    extract.add_argument("--pdf", type=str, default="", help="Path to one PDF")
+    extract.add_argument(
+        "--provider",
+        default="auto",
+        choices=["auto", "offline", "anthropic", "openai"],
+        help="auto uses Anthropic, then OpenAI, then the offline rules extractor",
+    )
+    extract.add_argument(
+        "--if-missing",
+        action="store_true",
+        help="Skip cases that already have outputs/<case>/extraction.json",
+    )
+
+    evaluate_cmd = sub.add_parser("eval", help="Score outputs against data/ground_truth")
+    evaluate_cmd.add_argument(
+        "--output",
+        type=str,
+        default="",
+        help="Directory for eval_report.md and eval_report.json (default: reports/)",
+    )
+
+    serve = sub.add_parser("serve", help="Run the review API")
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8000)
+
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "extract":
+            return _extract(args)
+        if args.command == "eval":
+            return _eval(args)
+        if args.command == "serve":
+            return _serve(args)
+    except (RuntimeError, FileNotFoundError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    return 2
+
+
+def _extract(args: argparse.Namespace) -> int:
+    provider = None if args.provider == "auto" else args.provider
+    if args.pdf:
+        from pathlib import Path
+
+        extraction = extract_pdf(Path(args.pdf), provider=provider)
+        from medextract.pipeline import write_outputs
+
+        path = write_outputs(extraction)
+        _print_case(extraction)
+        print(f"wrote {path}")
+        return 0
+    if not args.all and not list(samples_dir().glob("*.pdf")):
+        print("No sample PDFs. Run python scripts/generate_samples.py", file=sys.stderr)
+        return 1
+    extractions = extract_samples(provider=provider, only_missing=args.if_missing)
+    if not extractions:
+        print("Nothing extracted. Check data/samples/manifest.json", file=sys.stderr)
+        return 1
+    for extraction in extractions:
+        _print_case(extraction)
+    print(f"{len(extractions)} case(s) in outputs/")
+    return 0
+
+
+def _eval(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    report = evaluate()
+    destination = Path(args.output) if args.output else reports_dir()
+    markdown, payload = write_report(report, destination)
+    overall = report["overall"]
+    print(
+        "field F1 {f1}  medication F1 {med}  exact {exact}  page {page}".format(
+            f1=_num(overall["fields_micro"]["f1"]),
+            med=_num(overall["medication"]["f1"]),
+            exact=_num(overall["exact_match_rate"]),
+            page=_num(overall["page_citation_accuracy"]),
+        )
+    )
+    typed = report["by_kind"]["typed"]["fields_micro"]["f1"]
+    scanned = report["by_kind"]["scanned"]["fields_micro"]["f1"]
+    print(f"typed field F1 {_num(typed)}  scanned field F1 {_num(scanned)}")
+    cost = report["cost"]["hypothetical_total_usd"]
+    print(f"estimated cost sum ${cost:.6f} (see report; offline totals are hypothetical)")
+    print(f"wrote {markdown}")
+    print(f"wrote {payload}")
+    return 0
+
+
+def _serve(args: argparse.Namespace) -> int:
+    import uvicorn
+
+    # Build offline outputs when a clone has none yet. Existing files are kept,
+    # including a previous live-model run.
+    extract_samples(provider="offline", only_missing=True)
+    uvicorn.run("medextract.api:app", host=args.host, port=args.port, reload=False)
+    return 0
+
+
+def _print_case(extraction) -> None:
+    review = sum(1 for item in extraction.medications if item.review_required)
+    cost = extraction.usage.estimated_cost_usd
+    hypo = "hypothetical" if extraction.usage.hypothetical else "estimated"
+    print(
+        f"{extraction.case_id}  meds={len(extraction.medications)}  "
+        f"needs_review={review}  mode={extraction.mode}  "
+        f"cost=${cost:.6f} {hypo}"
+    )
+
+
+def _num(value) -> str:
+    if value is None:
+        return "n/a"
+    return f"{value:.3f}"

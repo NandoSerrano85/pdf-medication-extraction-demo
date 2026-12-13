@@ -1,0 +1,51 @@
+{
+  "case_id": "case-vega-copd",
+  "synthetic": true,
+  "medications": [
+    {
+      "medication_name": "prednisone",
+      "dose": "40 mg",
+      "frequency": "once daily",
+      "start_date": "2026-02-01",
+      "prescriber": "Dr. Hannah Brooks",
+      "source_page": 2,
+      "source_kind": "typed"
+    },
+    {
+      "medication_name": "tiotropium",
+      "dose": "18 mcg",
+      "frequency": "once daily",
+      "start_date": "2023-05-20",
+      "prescriber": "Dr. Hannah Brooks",
+      "source_page": 3,
+      "source_kind": "typed"
+    },
+    {
+      "medication_name": "albuterol",
+      "dose": "90 mcg",
+      "frequency": "every 6 hours as needed",
+      "start_date": "2023-05-20",
+      "prescriber": "Dr. Hannah Brooks",
+      "source_page": 3,
+      "source_kind": "typed"
+    },
+    {
+      "medication_name": "fluticasone-salmeterol",
+      "dose": "250/50 mcg",
+      "frequency": "twice daily",
+      "start_date": "2024-01-08",
+      "prescriber": "Dr. Hannah Brooks",
+      "source_page": 3,
+      "source_kind": "typed"
+    },
+    {
+      "medication_name": "budesonide",
+      "dose": "0.5 mg",
+      "frequency": "twice daily",
+      "start_date": "2024-07-14",
+      "prescriber": "Dr. Hannah Brooks",
+      "source_page": 4,
+      "source_kind": "scanned"
+    }
+  ]
+}
