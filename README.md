@@ -168,7 +168,9 @@ How it is laid out:
 
 ![Melatonin listed first and flagged for a missing date and prescriber, after a dose correction](docs/review-audit.png)
 
-A narrow window stacks the packet list, the page, and the medications. Clicking a value scrolls the page into view.
+On a phone or tablet the layout is one column. The packet list becomes a strip you swipe sideways, buttons grow to finger size, and each value's label sits above it. Tapping a value scrolls up to the page, and **Back to the medications** returns you to where you were. Typing a correction keeps the box on screen. Nothing scrolls sideways down to a 320px-wide screen.
+
+The colors are a cool, calm set: a soft blue-gray page, white cards, a navy packet list, and one blue for every action. Amber, green and red are used only for status.
 
 ![Narrow layout with the cited page in view](docs/review-mobile.png)
 

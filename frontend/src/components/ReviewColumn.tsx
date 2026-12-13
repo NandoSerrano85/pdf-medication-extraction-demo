@@ -33,7 +33,7 @@ interface Props {
   selectedField: FieldKey | null;
   // The next packet that still needs work, if there is one.
   next: CaseSummary | null;
-  onFocus: (medication: Medication, field: FieldKey) => void;
+  onFocus: (medication: Medication, field: FieldKey, scroll?: boolean) => void;
   onDecide: (
     medicationId: string,
     field: FieldKey,
@@ -99,7 +99,7 @@ export function ReviewColumn({
 
   function startEdit(medication: Medication, field: FieldKey) {
     const cell = medication[field];
-    onFocus(medication, field);
+    onFocus(medication, field, false);
     setDraft({ id: medication.id, field, value: fieldText(field, cell.raw, cell.normalized) });
   }
 

@@ -104,12 +104,13 @@ export function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [detail]);
 
-  function focus(medication: Medication, field: FieldKey) {
+  // scroll is false when a value is opened for typing, so the box stays in view.
+  function focus(medication: Medication, field: FieldKey, scroll = true) {
     const cell = medication[field];
     setSelectedId(medication.id);
     setSelectedField(field);
     setSnippet(cell.source_text || medication.source_text || "");
-    setJump((value) => value + 1);
+    if (scroll) setJump((value) => value + 1);
     if (cell.page) setPage(cell.page);
     else if (medication.source_page) setPage(medication.source_page);
   }
@@ -244,6 +245,19 @@ export function App() {
             jump={jump}
             onPage={setPage}
           />
+        ) : null}
+        {detail && selectedId ? (
+          <button
+            type="button"
+            className="back-to-list"
+            onClick={() =>
+              document
+                .querySelector(".med-card.selected")
+                ?.scrollIntoView({ block: "start", behavior: "smooth" })
+            }
+          >
+            ↓ Back to the medications
+          </button>
         ) : null}
         {detail?.extraction.warnings.length ? (
           <div className="banner">
