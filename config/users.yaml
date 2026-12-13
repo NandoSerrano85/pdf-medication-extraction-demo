@@ -1,0 +1,21 @@
+# Demo accounts for the review screen. The passwords are published in the
+# README (adjuster-demo, nurse-demo, admin-demo), so this file protects
+# nothing outside a local demo. Replace it, or point MEDEXTRACT_USERS at your
+# own file, before the server is reachable by anyone else.
+#
+# Make a hash with: python -m medextract hash-password
+# Roles: adjuster (read, route a case), clinician (read, correct values),
+# admin (read, access log).
+users:
+  - username: adjuster
+    name: Avery Adjuster
+    role: adjuster
+    password_hash: scrypt$776a060b5d758bd9b22b1ad327d995fd$6c461f66a4a55bf4066e1df9d8c6bcb76d80b059b841745662e7509fdeb51591
+  - username: nurse
+    name: Noor Nurse
+    role: clinician
+    password_hash: scrypt$e103a881b0969aa6f666b7e0bd9e420b$1faedd87ddde1bbf036cf358102c767dc3423daebfb0da15b214877f7c9bc87f
+  - username: admin
+    name: Demo Admin
+    role: admin
+    password_hash: scrypt$85121223bd5e9112356c519473473ae2$046f06835d2d7dd51d86e6a80a8740e3d1270e9cf3919b463b0615358292e643
