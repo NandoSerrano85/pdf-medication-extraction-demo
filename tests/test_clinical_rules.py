@@ -4,7 +4,6 @@ from datetime import UTC, datetime
 
 import pytest
 import yaml
-from tests.test_api_and_llm import _client
 
 from medextract.clinical import doses_per_day, evaluate_rules, load_rules, parse_dose
 from medextract.models import Extraction, UsageRecord
@@ -12,6 +11,7 @@ from medextract.pdftext import PageText
 from medextract.pipeline import _medications_from_raw
 from medextract.review import apply_decision
 from medextract.rules import extract_rules
+from test_api_and_llm import _client
 
 
 def _case(text: str, *, extra_page: str = "") -> Extraction:
