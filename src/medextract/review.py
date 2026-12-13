@@ -99,23 +99,24 @@ def apply_decision(
                     source_text=current.source_text,
                     page_count=extraction.page_count,
                 )
-                revised = revised.model_copy(update={"human_status": "edited"})
                 new_value = revised.normalized or revised.raw
                 new_status = "edited"
-            elif action == "approve":
-                revised = current.model_copy(update={"human_status": "approved"})
-                new_value = old_value
-                new_status = "approved"
             else:
-                revised = current.model_copy(update={"human_status": "rejected"})
+                revised = current
                 new_value = old_value
-                new_status = "rejected"
+                new_status = "approved" if action == "approve" else "rejected"
+            # Any decision means a person has looked at the field, so it stops
+            # waiting for review. validation_status keeps the machine's verdict.
+            revised = revised.model_copy(
+                update={"human_status": new_status, "review_required": False}
+            )
             medication = medication.model_copy(update={field: revised})
-            review = any(medication.field(name).review_required for name in FIELDS)
+            cells = [medication.field(name) for name in FIELDS]
+            flagged = any(cell.validation_status == "needs_review" for cell in cells)
             medication = medication.model_copy(
                 update={
-                    "review_required": review,
-                    "validation_status": "needs_review" if review else "accepted",
+                    "review_required": any(cell.review_required for cell in cells),
+                    "validation_status": "needs_review" if flagged else "accepted",
                 }
             )
             updated_meds.append(medication)

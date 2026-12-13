@@ -25,9 +25,6 @@ from medextract.paths import (
 from medextract.pdftext import read_pdf
 
 _CASE_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}$")
-# Word boxes captured during the last extract_pdf call for each case.
-# They are not part of the public extraction schema.
-_OCR_WORDS: dict[str, dict[str, list[dict]]] = {}
 
 
 def extract_pdf(
@@ -41,9 +38,6 @@ def extract_pdf(
         raise ValueError(f"Case id {case_id!r} must be lowercase letters, numbers, and hyphens.")
     chosen = resolve_provider(provider)
     pages = read_pdf(pdf_path)
-    _OCR_WORDS[case_id] = {
-        str(page.number): [dict(word) for word in page.words] for page in pages if page.words
-    }
     fixture = _load_fixture(case_id) if chosen == "offline" else None
     raw_meds, usage, warnings = run_extraction(
         pages,
@@ -76,6 +70,9 @@ def extract_pdf(
         medications=medications,
         usage=usage,
         warnings=warnings,
+        ocr_words={
+            str(page.number): [dict(word) for word in page.words] for page in pages if page.words
+        },
     )
     validate_against_schema(extraction)
     return extraction
@@ -110,9 +107,11 @@ def write_outputs(extraction: Extraction, destination: Path | None = None) -> Pa
     json_path = folder / "extraction.json"
     write_text_atomic(json_path, json.dumps(payload, indent=2) + "\n")
     _write_csv(folder / "medications.csv", extraction)
-    words = _OCR_WORDS.pop(extraction.case_id, None)
-    if words is not None:
-        write_text_atomic(folder / "ocr_boxes.json", json.dumps({"pages": words}, indent=2) + "\n")
+    if extraction.ocr_words:
+        write_text_atomic(
+            folder / "ocr_boxes.json",
+            json.dumps({"pages": extraction.ocr_words}, indent=2) + "\n",
+        )
     return json_path
 
 

@@ -72,9 +72,7 @@ export function ReviewColumn({
           <div className="med-head">
             <h3>{displayValue(medication.medication_name.raw, medication.medication_name.normalized)}</h3>
             <div className="pills">
-              <span className={medication.review_required ? "pill warn" : "pill ok"}>
-                {medication.review_required ? "Needs review" : "Machine-accepted"}
-              </span>
+              <span className={reviewPill(medication).className}>{reviewPill(medication).label}</span>
             </div>
           </div>
           {FIELD_KEYS.map((field) => {
@@ -181,6 +179,13 @@ export function ReviewColumn({
       </div>
     </aside>
   );
+}
+
+// Three states: waiting for a person, cleared by a person, or never flagged.
+function reviewPill(medication: Medication): { className: string; label: string } {
+  if (medication.review_required) return { className: "pill warn", label: "Needs review" };
+  if (medication.validation_status === "needs_review") return { className: "pill edit", label: "Reviewed" };
+  return { className: "pill ok", label: "Machine-accepted" };
 }
 
 function statusClass(status: string): string {
