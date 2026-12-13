@@ -151,6 +151,14 @@ def call_anthropic(prompt: str) -> tuple[str, int, int, str]:
             "--provider offline. "
             f"Details: {exc}"
         ) from exc
+    # A cut-off or declined reply parses to zero medications. Writing that as a
+    # result would look like an empty chart, so fail instead.
+    if message.stop_reason in {"max_tokens", "refusal"}:
+        raise RuntimeError(
+            f"Anthropic reply ended with stop_reason={message.stop_reason}. "
+            "No extraction file was written. For max_tokens, raise "
+            "max_output_tokens in config/settings.yaml."
+        )
     parts = [getattr(block, "text", "") for block in message.content]
     text = "\n".join(part for part in parts if part)
     usage = message.usage
@@ -180,7 +188,13 @@ def call_openai(prompt: str) -> tuple[str, int, int, str]:
             "--provider offline. "
             f"Details: {exc}"
         ) from exc
-    text = response.choices[0].message.content or ""
+    choice = response.choices[0]
+    if choice.finish_reason in {"length", "content_filter"}:
+        raise RuntimeError(
+            f"OpenAI reply ended with finish_reason={choice.finish_reason}. "
+            "No extraction file was written."
+        )
+    text = choice.message.content or ""
     usage = response.usage
     input_tokens = int(usage.prompt_tokens if usage else 0)
     output_tokens = int(usage.completion_tokens if usage else 0)

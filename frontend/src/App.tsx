@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fetchCase, fetchCases, locate, postDecision, resetCase } from "./api";
 import { PageView } from "./components/PageView";
 import { ReviewColumn } from "./components/ReviewColumn";
@@ -20,6 +20,10 @@ export function App() {
   const [rects, setRects] = useState<Rect[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  // The case on screen now. A save that returns after the reviewer switched
+  // cases must not replace the new case with the old one.
+  const currentCase = useRef<string | null>(null);
+  currentCase.current = caseId;
 
   useEffect(() => {
     fetchCases()
@@ -111,10 +115,18 @@ export function App() {
       action,
       value,
     });
-    setDetail(next);
+    applySaved(caseId, next);
+  }
+
+  async function reset() {
+    if (!caseId) return;
+    applySaved(caseId, await resetCase(caseId, reviewer));
+  }
+
+  function applySaved(savedCase: string, next: CaseDetail) {
     setCases((rows) =>
       rows.map((row) =>
-        row.case_id === caseId
+        row.case_id === savedCase
           ? {
               ...row,
               needs_review: next.extraction.medications.filter((item) => item.review_required).length,
@@ -122,12 +134,7 @@ export function App() {
           : row,
       ),
     );
-  }
-
-  async function reset() {
-    if (!caseId) return;
-    const next = await resetCase(caseId, reviewer);
-    setDetail(next);
+    if (currentCase.current === savedCase) setDetail(next);
   }
 
   const pageMeta = detail?.extraction.pages.find((item) => item.page === page);
@@ -216,6 +223,7 @@ export function App() {
 
       {detail ? (
         <ReviewColumn
+          key={caseId}
           detail={detail}
           selectedId={selectedId}
           selectedField={selectedField}

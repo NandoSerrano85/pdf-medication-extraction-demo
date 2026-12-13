@@ -16,7 +16,7 @@ from pathlib import Path
 
 from medextract.fields import build_field
 from medextract.models import FIELDS, AuditEvent, Extraction, FieldName
-from medextract.paths import output_dir, review_dir
+from medextract.paths import output_dir, review_dir, write_text_atomic
 
 _LOCK = threading.Lock()
 _REVIEWER = re.compile(r"[^\w .\-]")
@@ -99,23 +99,24 @@ def apply_decision(
                     source_text=current.source_text,
                     page_count=extraction.page_count,
                 )
-                revised = revised.model_copy(update={"human_status": "edited"})
                 new_value = revised.normalized or revised.raw
                 new_status = "edited"
-            elif action == "approve":
-                revised = current.model_copy(update={"human_status": "approved"})
-                new_value = old_value
-                new_status = "approved"
             else:
-                revised = current.model_copy(update={"human_status": "rejected"})
+                revised = current
                 new_value = old_value
-                new_status = "rejected"
+                new_status = "approved" if action == "approve" else "rejected"
+            # Any decision means a person has looked at the field, so it stops
+            # waiting for review. validation_status keeps the machine's verdict.
+            revised = revised.model_copy(
+                update={"human_status": new_status, "review_required": False}
+            )
             medication = medication.model_copy(update={field: revised})
-            review = any(medication.field(name).review_required for name in FIELDS)
+            cells = [medication.field(name) for name in FIELDS]
+            flagged = any(cell.validation_status == "needs_review" for cell in cells)
             medication = medication.model_copy(
                 update={
-                    "review_required": review,
-                    "validation_status": "needs_review" if review else "accepted",
+                    "review_required": any(cell.review_required for cell in cells),
+                    "validation_status": "needs_review" if flagged else "accepted",
                 }
             )
             updated_meds.append(medication)
@@ -182,20 +183,20 @@ def read_audit(
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
-        event = AuditEvent.model_validate_json(line)
+        try:
+            event = AuditEvent.model_validate_json(line)
+        except ValueError:
+            # A line still being appended, or cut off by a crash. Skip it so
+            # one bad line cannot make every case unreadable.
+            continue
         if case_id is None or event.case_id == case_id:
             events.append(event)
     return events[-limit:]
 
 
 def _save_review(extraction: Extraction, reviews: Path | None) -> None:
-    folder = reviews or review_dir()
-    folder.mkdir(parents=True, exist_ok=True)
-    path = folder / f"{extraction.case_id}.json"
-    path.write_text(
-        json.dumps(extraction.model_dump(mode="json"), indent=2) + "\n",
-        encoding="utf-8",
-    )
+    path = review_path(extraction.case_id, reviews)
+    write_text_atomic(path, json.dumps(extraction.model_dump(mode="json"), indent=2) + "\n")
 
 
 def _append_audit(event: AuditEvent, reviews: Path | None) -> None:

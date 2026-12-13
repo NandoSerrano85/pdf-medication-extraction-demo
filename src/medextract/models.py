@@ -3,6 +3,11 @@
 An accepted field always has a page citation and a value. Anything missing a
 page, a source snippet, or a normalizable value is ``needs_review`` and is
 not treated as accepted.
+
+``validation_status`` is the machine's verdict and a reviewer never changes
+it. ``review_required`` means the value is still waiting for a person: it
+starts true on a flagged field and turns false once someone approves, edits,
+or rejects it.
 """
 
 from __future__ import annotations
@@ -119,6 +124,9 @@ class Extraction(BaseModel):
     medications: list[Medication]
     usage: UsageRecord
     warnings: list[str] = Field(default_factory=list)
+    # Word boxes for scanned pages, keyed by page number. Set by extraction and
+    # written to ocr_boxes.json, never to the extraction JSON or its schema.
+    ocr_words: dict[str, list[dict]] = Field(default_factory=dict, exclude=True)
 
 
 class AuditEvent(BaseModel):

@@ -7,7 +7,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
@@ -30,13 +30,18 @@ _CASE_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}$")
 _PAGE_ZOOM = 1.8
 
 
+# Field values are short. The caps keep a pasted blob out of the normalizers
+# and out of the review file.
+_MAX_TEXT = 500
+
+
 class DecisionBody(BaseModel):
-    medication_id: str
+    medication_id: str = Field(max_length=200)
     field: FieldName
     action: str = Field(pattern="^(edit|approve|reject)$")
-    value: str | None = None
+    value: str | None = Field(default=None, max_length=_MAX_TEXT)
     page: int | None = None
-    reviewer: str | None = None
+    reviewer: str | None = Field(default=None, max_length=200)
 
 
 def create_app(
@@ -132,14 +137,18 @@ def create_app(
         return Response(content=blob, media_type="image/png")
 
     @app.get("/api/cases/{case_id}/locate")
-    def locate(case_id: str, page: int, q: str = "") -> dict:
+    def locate(case_id: str, page: int, q: str = Query("", max_length=_MAX_TEXT)) -> dict:
         _check_id(case_id)
         pdf = _pdf_for(app.state.samples, case_id)
+        _check_page(case_id, page, app.state.outputs)
         kind = _page_kind(case_id, page, app.state.outputs)
         if kind == "ocr":
             rects = _cached_ocr_rects(case_id, page, q, app.state.outputs)
         else:
-            rects = text_search_rects(pdf, page, q)
+            try:
+                rects = text_search_rects(pdf, page, q)
+            except (IndexError, ValueError) as exc:
+                raise HTTPException(status_code=404, detail="Page not found") from exc
         return {"page": page, "rects": rects}
 
     @app.post("/api/cases/{case_id}/decisions")

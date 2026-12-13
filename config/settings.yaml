@@ -3,4 +3,6 @@
 # reported as unpriced.
 anthropic_model: claude-sonnet-5-5
 openai_model: gpt-4o-mini
-max_output_tokens: 4096
+# The default model thinks before it answers, and thinking counts against
+# this cap. A low cap truncates the JSON on long packets.
+max_output_tokens: 16000

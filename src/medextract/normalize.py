@@ -70,7 +70,9 @@ _UNIT = (
     r"milligrams|milligram|micrograms|microgram|mg|mcg|μg|µg|ug|"
     r"meq|iu|units|unit|ml|milliliters|milliliter|grams|gram|g"
 )
-_NUM = r"\d+(?:\.\d+)?(?:\s*/\s*\d+(?:\.\d+)?)?"
+# Possessive quantifiers and the lookbehind keep matching linear. Without them
+# a long digit run (a typo, an account number) backtracks for minutes.
+_NUM = r"(?<!\d)\d++(?:\.\d++)?(?:\s*/\s*\d++(?:\.\d++)?)?"
 DOSE_RE = re.compile(rf"(?P<num>{_NUM})\s*(?P<unit>{_UNIT})\b", re.IGNORECASE)
 
 _UNIT_CANON = {
