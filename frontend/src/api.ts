@@ -1,4 +1,4 @@
-import type { CaseDetail, CaseSummary, Rect } from "./types";
+import type { CaseDetail, CaseSummary, Decision, Rect } from "./types";
 
 async function read<T>(response: Response): Promise<T> {
   if (!response.ok) {
@@ -38,12 +38,7 @@ export async function locate(caseId: string, page: number, query: string): Promi
 export async function postDecision(
   caseId: string,
   reviewer: string,
-  body: {
-    medication_id: string;
-    field: string;
-    action: "edit" | "approve" | "reject";
-    value?: string;
-  },
+  body: Decision,
 ): Promise<CaseDetail> {
   return read<CaseDetail>(
     await fetch(`/api/cases/${caseId}/decisions`, {

@@ -47,19 +47,19 @@ export function PageView({
         <button type="button" onClick={() => onPage(page + 1)} disabled={page >= pageCount}>
           Next
         </button>
-        <span className="kind">{kind === "ocr" ? "Scanned page · OCR" : "Typed text"}</span>
+        <span className="kind">{kind === "ocr" ? "Scanned page" : "Typed page"}</span>
         <span className="count">
           Page {page} of {pageCount}
         </span>
       </div>
       <div className={cited ? "sheet cited" : "sheet"}>
         {!loaded ? (
-          <div className="sheet-loading">{failed ? "This page could not be rendered." : "Rendering page…"}</div>
+          <div className="sheet-loading">{failed ? "This page could not be shown." : "Loading page…"}</div>
         ) : null}
         <img
           key={`${caseId}-${page}`}
           src={pageImageUrl(caseId, page, stamp)}
-          alt={`Page ${page} of the synthetic packet`}
+          alt={`Page ${page} of the packet`}
           className={loaded ? "" : "pending"}
           onLoad={() => setLoaded(true)}
           onError={() => setFailed(true)}
@@ -80,10 +80,10 @@ export function PageView({
       <p className="snippet">
         {snippet ? (
           <>
-            Source snippet: <q>{snippet}</q>
+            Highlighted on the page: <q>{snippet}</q>
           </>
         ) : (
-          "Select a value to jump to its page."
+          "Click any value on the right to see where it came from."
         )}
       </p>
     </div>

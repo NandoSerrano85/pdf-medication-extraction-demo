@@ -70,7 +70,7 @@ Review screen (API on port 8000, Vite on port 5173):
 make serve
 ```
 
-Open http://127.0.0.1:5173. The reviewer name is stored in the browser. Click a value or its page chip to jump to that page and highlight the source. Edit, approve, or reject a value. The audit log records who changed what and when. Reset drops the local corrections and keeps the log. Nothing in the review flow calls an LLM.
+Open http://127.0.0.1:5173. The packet that needs a person opens first, with its flagged values at the top. Click a medication or a value to jump to its page and highlight the source. Fix the flagged values, then **Confirm all and open the next packet** finishes the packet in one click. The change history records who did what and when. Nothing in the review flow calls an LLM.
 
 ### With a real model
 
@@ -135,18 +135,40 @@ A live run replaces the character estimate with the provider's token counts and 
 
 The UI is a Vite + React + TypeScript frontend and a FastAPI backend. The page image sits next to the extracted fields. A citation scrolls the page into view and draws a highlight. On a typed page the highlight comes from the PDF text layer. On a scanned page it comes from the word boxes saved at extract time.
 
-Corrections are stored in `data/review/` (gitignored) and appended to an audit log: reviewer, time, medication, field, old value, new value. The original `extraction.json` is not overwritten. There is no login. The reviewer name is a header you set in the page.
+Decisions are stored in `data/review/` (gitignored) and appended to an audit log, shown as the change history: reviewer, time, medication, field, old value, new value. The original `extraction.json` is not overwritten. There is no login. The reviewer name is a header you set in the page.
 
 Each value carries two separate statuses:
 
 - `validation_status` is the machine's verdict, `accepted` or `needs_review`, with the reason shown under the value ("start date not found"). A reviewer never changes it.
-- `review_required` means the value is still waiting for a person. Approving, editing, or rejecting it clears the flag. A rejection counts as a decision: the value stays in the record, marked rejected.
+- `review_required` means the value is still waiting for a person. Confirming it, changing it, or marking it wrong clears the flag (`approve`, `edit`, and `reject` in the API). Marking a value wrong counts as a decision: the value stays in the record, marked rejected. Undo brings the flag back.
 
-A medication shows **Needs review** until every flagged value on it has a decision. Then it shows **Reviewed**, and the case's count in the sidebar goes down. A medication that was never flagged shows **Machine-accepted**. Reset brings the flags back.
+### Built for people who are not technical
 
-![Melatonin flagged for a missing date and prescriber, with an audited dose edit](docs/review-audit.png)
+The screen is written for claims adjusters and nurse or physician reviewers. Each common task takes one click.
 
-A narrow window stacks the case list, the page, and the table. Clicking a citation scrolls the page into view.
+| Task | Clicks |
+|---|---|
+| See where a value came from | 1, on the value or the medication |
+| Correct a value | 1 on **Change**, type, press Enter (Esc cancels) |
+| Fill in a value the extractor could not find | 1 on **Type it in**, type, press Enter |
+| Say a missing value really is not in the document | 1 on **Not in the document** |
+| Confirm one medication | 1 on **Confirm** |
+| Confirm a whole packet and move to the next one | 1 on **Confirm all and open the next packet** |
+| Take back a decision | 1 on **Undo** |
+
+How it is laid out:
+
+- **What needs a person comes first.** The packet list puts packets with flagged values at the top and finished ones at the bottom, with a check mark. Inside a packet, flagged medications are listed first and open. Clean medications are one line each, with **Show details** for the five values.
+- **A flagged value always gets its own decision.** The one-click confirm buttons skip flagged values, and the packet-level button only appears once none are left.
+- **A packet is finished** when every value has been confirmed, changed, or marked wrong. `GET /api/cases` reports the count still waiting as `unconfirmed`.
+- **Undo** puts a value back to what the extractor produced, flag included. It is a decision action (`undo`) on the same endpoint as the others, and it is written to the change history.
+- **Start over** asks before it erases the corrections on a packet. The history is kept.
+- **Plain words.** A medication shows **Needs your attention**, **No issues found**, or **Confirmed**. Dates read as "Aug 14, 2019" and can be typed in any common format. The history reads as sentences in the reviewer's local time.
+- **Cost is out of the way.** The estimated processing cost sits in a closed panel under the medications. Open it for the model and token counts.
+
+![Melatonin listed first and flagged for a missing date and prescriber, after a dose correction](docs/review-audit.png)
+
+A narrow window stacks the packet list, the page, and the medications. Clicking a value scrolls the page into view.
 
 ![Narrow layout with the cited page in view](docs/review-mobile.png)
 

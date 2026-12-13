@@ -38,7 +38,7 @@ _MAX_TEXT = 500
 class DecisionBody(BaseModel):
     medication_id: str = Field(max_length=200)
     field: FieldName
-    action: str = Field(pattern="^(edit|approve|reject)$")
+    action: str = Field(pattern="^(edit|approve|reject|undo)$")
     value: str | None = Field(default=None, max_length=_MAX_TEXT)
     page: int | None = None
     reviewer: str | None = Field(default=None, max_length=200)
@@ -85,6 +85,7 @@ def create_app(
                 "extracted": extracted,
                 "medication_count": 0,
                 "needs_review": 0,
+                "unconfirmed": 0,
                 "mode": None,
                 "estimated_cost_usd": None,
                 "hypothetical": None,
@@ -100,6 +101,14 @@ def create_app(
                     summary["medication_count"] = len(extraction.medications)
                     summary["needs_review"] = sum(
                         1 for item in extraction.medications if item.review_required
+                    )
+                    # Values no person has confirmed, changed or marked wrong.
+                    # A packet is finished when this reaches zero.
+                    summary["unconfirmed"] = sum(
+                        1
+                        for item in extraction.medications
+                        for name in FIELDS
+                        if item.field(name).human_status == "pending"
                     )
                     summary["mode"] = extraction.mode
                     summary["estimated_cost_usd"] = extraction.usage.estimated_cost_usd

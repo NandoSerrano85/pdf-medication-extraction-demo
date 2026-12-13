@@ -2,8 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import { fetchCase, fetchCases, locate, postDecision, resetCase } from "./api";
 import { PageView } from "./components/PageView";
 import { ReviewColumn } from "./components/ReviewColumn";
-import { formatUsd } from "./lib/format";
-import type { CaseDetail, CaseSummary, FieldKey, Medication, Rect } from "./types";
+import { attentionFirst, isFinished, nextCase, worklist } from "./lib/review";
+import type {
+  CaseDetail,
+  CaseSummary,
+  Decision,
+  DecisionAction,
+  FieldKey,
+  Medication,
+  Rect,
+} from "./types";
+import { FIELD_KEYS } from "./types";
 
 export function App() {
   const [cases, setCases] = useState<CaseSummary[]>([]);
@@ -28,10 +37,13 @@ export function App() {
   useEffect(() => {
     fetchCases()
       .then((rows) => {
-        setCases(rows);
-        if (rows[0]) setCaseId(rows[0].case_id);
+        // Sorted once, so the list does not move under you while you work.
+        const sorted = worklist(rows);
+        setCases(sorted);
+        const first = sorted.find((row) => row.extracted) || sorted[0];
+        if (first) setCaseId(first.case_id);
       })
-      .catch((err: Error) => setError(err.message || "The review API is not running."))
+      .catch(() => setError("The review service is not answering"))
       .finally(() => setLoading(false));
   }, []);
 
@@ -45,7 +57,7 @@ export function App() {
       .then((next) => {
         if (cancel) return;
         setDetail(next);
-        const first = next.extraction.medications[0];
+        const first = attentionFirst(next.extraction.medications)[0];
         setPage(first?.source_page || 1);
         setSelectedId(first?.id || null);
         setSelectedField(first ? "medication_name" : null);
@@ -105,17 +117,30 @@ export function App() {
   async function decide(
     medicationId: string,
     field: FieldKey,
-    action: "edit" | "approve" | "reject",
+    action: DecisionAction,
     value?: string,
   ) {
+    await decideMany([{ medication_id: medicationId, field, action, value }]);
+  }
+
+  // One request per value, in order, through the same endpoint a single
+  // decision uses. If one fails, the ones already saved still show.
+  async function decideMany(decisions: Decision[]) {
     if (!caseId) return;
-    const next = await postDecision(caseId, reviewer, {
-      medication_id: medicationId,
-      field,
-      action,
-      value,
-    });
-    applySaved(caseId, next);
+    const target = caseId;
+    let saved: CaseDetail | null = null;
+    try {
+      for (const decision of decisions) {
+        saved = await postDecision(target, reviewer, decision);
+      }
+    } finally {
+      if (saved) applySaved(target, saved);
+    }
+  }
+
+  function openNext() {
+    const next = nextCase(cases, caseId);
+    if (next) setCaseId(next.case_id);
   }
 
   async function reset() {
@@ -130,6 +155,11 @@ export function App() {
           ? {
               ...row,
               needs_review: next.extraction.medications.filter((item) => item.review_required).length,
+              unconfirmed: next.extraction.medications.reduce(
+                (sum, item) =>
+                  sum + FIELD_KEYS.filter((field) => item[field].human_status === "pending").length,
+                0,
+              ),
             }
           : row,
       ),
@@ -146,7 +176,7 @@ export function App() {
           <div className="mark">Rx</div>
           <div>
             <h1>MedExtract</h1>
-            <p>Citation-first review</p>
+            <p>Medication review</p>
           </div>
         </div>
         <div className="case-list">
@@ -158,23 +188,17 @@ export function App() {
               onClick={() => setCaseId(item.case_id)}
             >
               <strong>{item.title}</strong>
-              <span>
-                {item.medication_count} medications
-                {item.needs_review ? ` · ${item.needs_review} to review` : ""}
-                {item.estimated_cost_usd != null
-                  ? ` · ${formatUsd(item.estimated_cost_usd)}${item.hypothetical ? " hyp." : ""}`
-                  : ""}
-              </span>
+              <span>{caseLine(item)}</span>
             </button>
           ))}
         </div>
-        <p className="foot">Synthetic packets only. Not a medical device and not for real patient files.</p>
+        <p className="foot">Practice packets only. Not a medical device and not for real patient files.</p>
       </aside>
 
       <main className="stage">
         <div className="topbar">
           <div>
-            <p className="kicker">Synthetic fictional record</p>
+            <p className="kicker">Practice record, not a real patient</p>
             <h2>{detail?.title || "Review"}</h2>
             <p className="summary">{detail?.summary}</p>
           </div>
@@ -190,16 +214,23 @@ export function App() {
             />
           </label>
         </div>
-        {error ? <div className="banner bad">{error}. Start the API with make serve.</div> : null}
+        {error ? (
+          <div className="banner bad">
+            {error}. Refresh the page in a moment. If you run the demo yourself, start it with make
+            serve.
+          </div>
+        ) : null}
         {detail?.review_stale ? (
           <div className="banner">
-            A newer extraction exists on disk. Reset edits to load it. Current corrections stay in the audit log.
+            This packet was processed again after you started. Choose Start over, at the bottom of
+            the right-hand column, to load the new version. Your earlier changes stay in the change
+            history.
           </div>
         ) : null}
         {detail ? (
           <div className="banner neutral">{detail.extraction.disclaimer}</div>
         ) : null}
-        {loading ? <p>Loading cases…</p> : null}
+        {loading ? <p>Loading packets…</p> : null}
         {detail && caseId ? (
           <PageView
             caseId={caseId}
@@ -227,8 +258,11 @@ export function App() {
           detail={detail}
           selectedId={selectedId}
           selectedField={selectedField}
+          next={nextCase(cases, caseId)}
           onFocus={focus}
           onDecide={decide}
+          onDecideMany={decideMany}
+          onNext={openNext}
           onReset={reset}
         />
       ) : (
@@ -236,4 +270,14 @@ export function App() {
       )}
     </div>
   );
+}
+
+function caseLine(item: CaseSummary): string {
+  if (!item.extracted) return "Not processed yet";
+  const count = `${item.medication_count} ${item.medication_count === 1 ? "medication" : "medications"}`;
+  if (item.needs_review) {
+    return `${count} · ${item.needs_review} ${item.needs_review === 1 ? "needs" : "need"} attention`;
+  }
+  if (isFinished(item)) return `✓ Finished · ${count}`;
+  return `${count} · ready to confirm`;
 }

@@ -99,6 +99,31 @@ def test_review_edit_is_audited(tmp_path):
     assert reset.json()["audit"][-1]["action"] == "reset"
 
 
+def test_undo_restores_the_machine_value_and_finish_count(tmp_path):
+    client = _client(tmp_path)
+    before = client.get("/api/cases/mini-case").json()["extraction"]["medications"][0]
+    listed = client.get("/api/cases").json()["cases"][0]
+    assert listed["unconfirmed"] == 5 * listed["medication_count"]
+
+    def decide(action, **extra):
+        response = client.post(
+            "/api/cases/mini-case/decisions",
+            json={"medication_id": before["id"], "field": "dose", "action": action, **extra},
+        )
+        assert response.status_code == 200
+        return response.json()
+
+    decide("edit", value="20 mg")
+    assert client.get("/api/cases").json()["cases"][0]["unconfirmed"] == listed["unconfirmed"] - 1
+    body = decide("undo")
+    assert body["extraction"]["medications"][0]["dose"] == before["dose"]
+    assert body["extraction"]["medications"][0]["review_required"] == before["review_required"]
+    assert body["audit"][-1]["action"] == "undo"
+    assert body["audit"][-1]["old_value"] == "20 mg"
+    assert body["audit"][-1]["new_value"] == "10 mg"
+    assert client.get("/api/cases").json()["cases"][0]["unconfirmed"] == listed["unconfirmed"]
+
+
 def test_bad_case_id_is_rejected(tmp_path):
     client = _client(tmp_path)
     # Starlette collapses ".." before routing. A bad id that still matches the path.
