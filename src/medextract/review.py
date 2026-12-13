@@ -16,7 +16,7 @@ from pathlib import Path
 
 from medextract.fields import build_field
 from medextract.models import FIELDS, AuditEvent, Extraction, FieldName
-from medextract.paths import output_dir, review_dir
+from medextract.paths import output_dir, review_dir, write_text_atomic
 
 _LOCK = threading.Lock()
 _REVIEWER = re.compile(r"[^\w .\-]")
@@ -182,20 +182,20 @@ def read_audit(
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
-        event = AuditEvent.model_validate_json(line)
+        try:
+            event = AuditEvent.model_validate_json(line)
+        except ValueError:
+            # A line still being appended, or cut off by a crash. Skip it so
+            # one bad line cannot make every case unreadable.
+            continue
         if case_id is None or event.case_id == case_id:
             events.append(event)
     return events[-limit:]
 
 
 def _save_review(extraction: Extraction, reviews: Path | None) -> None:
-    folder = reviews or review_dir()
-    folder.mkdir(parents=True, exist_ok=True)
-    path = folder / f"{extraction.case_id}.json"
-    path.write_text(
-        json.dumps(extraction.model_dump(mode="json"), indent=2) + "\n",
-        encoding="utf-8",
-    )
+    path = review_path(extraction.case_id, reviews)
+    write_text_atomic(path, json.dumps(extraction.model_dump(mode="json"), indent=2) + "\n")
 
 
 def _append_audit(event: AuditEvent, reviews: Path | None) -> None:

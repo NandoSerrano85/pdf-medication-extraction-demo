@@ -15,7 +15,13 @@ from medextract import DISCLAIMER
 from medextract.fields import assemble_medication
 from medextract.llm import payload_to_raw, resolve_provider, run_extraction
 from medextract.models import FIELDS, Extraction, FieldName, Medication
-from medextract.paths import fixtures_dir, output_dir, samples_dir, schema_path
+from medextract.paths import (
+    fixtures_dir,
+    output_dir,
+    samples_dir,
+    schema_path,
+    write_text_atomic,
+)
 from medextract.pdftext import read_pdf
 
 _CASE_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}$")
@@ -102,14 +108,11 @@ def write_outputs(extraction: Extraction, destination: Path | None = None) -> Pa
     folder.mkdir(parents=True, exist_ok=True)
     payload = extraction.model_dump(mode="json")
     json_path = folder / "extraction.json"
-    json_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    write_text_atomic(json_path, json.dumps(payload, indent=2) + "\n")
     _write_csv(folder / "medications.csv", extraction)
     words = _OCR_WORDS.pop(extraction.case_id, None)
     if words is not None:
-        (folder / "ocr_boxes.json").write_text(
-            json.dumps({"pages": words}, indent=2) + "\n",
-            encoding="utf-8",
-        )
+        write_text_atomic(folder / "ocr_boxes.json", json.dumps({"pages": words}, indent=2) + "\n")
     return json_path
 
 

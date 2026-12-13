@@ -28,8 +28,10 @@ export function PageView({
   onPage,
 }: Props) {
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     setLoaded(false);
+    setFailed(false);
   }, [caseId, page]);
   useEffect(() => {
     if (jump === 0) return;
@@ -51,13 +53,16 @@ export function PageView({
         </span>
       </div>
       <div className={cited ? "sheet cited" : "sheet"}>
-        {!loaded ? <div className="sheet-loading">Rendering page…</div> : null}
+        {!loaded ? (
+          <div className="sheet-loading">{failed ? "This page could not be rendered." : "Rendering page…"}</div>
+        ) : null}
         <img
           key={`${caseId}-${page}`}
           src={pageImageUrl(caseId, page, stamp)}
           alt={`Page ${page} of the synthetic packet`}
           className={loaded ? "" : "pending"}
           onLoad={() => setLoaded(true)}
+          onError={() => setFailed(true)}
         />
         {rects.map((rect, index) => (
           <span

@@ -29,11 +29,15 @@ export function ReviewColumn({
   const usage = extraction.usage;
   const [draft, setDraft] = useState<{ id: string; field: FieldKey; value: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
 
   async function run(task: () => Promise<void>) {
     setBusy(true);
+    setFailure(null);
     try {
       await task();
+    } catch (err) {
+      setFailure(err instanceof Error ? err.message : "The change was not saved.");
     } finally {
       setBusy(false);
     }
@@ -41,6 +45,7 @@ export function ReviewColumn({
 
   return (
     <aside className="review">
+      {failure ? <div className="banner bad">Not saved: {failure}</div> : null}
       <div className="cost">
         <div>
           <span>{usage.hypothetical ? "Hypothetical cost" : "Estimated cost"}</span>
