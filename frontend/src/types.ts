@@ -132,6 +132,8 @@ export interface CaseSummary {
   extracted: boolean;
   medication_count: number;
   needs_review: number;
+  // Values no person has decided on yet. Zero means the packet is finished.
+  unconfirmed: number;
   rule_flags: number;
   set: "core" | "messy" | "holdout" | "inbox";
   route: Route["status"];
@@ -165,3 +167,12 @@ export const FIELD_KEYS: FieldKey[] = [
   "start_date",
   "prescriber",
 ];
+
+export type DecisionAction = "edit" | "approve" | "reject" | "undo";
+
+export interface Decision {
+  medication_id: string;
+  field: FieldKey;
+  action: DecisionAction;
+  value?: string;
+}

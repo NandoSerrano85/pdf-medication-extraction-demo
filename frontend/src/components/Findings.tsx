@@ -52,7 +52,7 @@ export function Findings({ findings, onEvidence }: Props) {
                     className="page-chip"
                     onClick={() => onEvidence(item)}
                   >
-                    {item.medication_name} · p.{item.page}
+                    {item.medication_name} · Page {item.page}
                   </button>
                 ) : (
                   <span key={`${item.medication_name}-${index}`} className="pill">
@@ -67,7 +67,7 @@ export function Findings({ findings, onEvidence }: Props) {
           </li>
         ))}
       </ul>
-      <button type="button" className="mini" onClick={() => setShowRules((open) => !open)}>
+      <button type="button" className="btn quiet" onClick={() => setShowRules((open) => !open)}>
         {showRules ? "Hide the written rules" : "Show the written rules"}
       </button>
       {showRules ? (

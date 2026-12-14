@@ -15,7 +15,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from medextract.fields import build_field
-from medextract.models import FIELDS, AuditEvent, Extraction, FieldName
+from medextract.models import FIELDS, AuditEvent, Extraction, FieldName, FieldValue
 from medextract.paths import output_dir, review_dir, write_text_atomic
 
 _LOCK = threading.Lock()
@@ -76,8 +76,8 @@ def apply_decision(
     outputs: Path | None = None,
     reviews: Path | None = None,
 ) -> tuple[Extraction, AuditEvent]:
-    if action not in {"edit", "approve", "reject"}:
-        raise ValueError("action must be edit, approve, or reject")
+    if action not in {"edit", "approve", "reject", "undo"}:
+        raise ValueError("action must be edit, approve, reject, or undo")
     if field not in FIELDS:
         raise ValueError(f"Unknown field {field}")
     with _LOCK:
@@ -101,15 +101,23 @@ def apply_decision(
                 )
                 new_value = revised.normalized or revised.raw
                 new_status = "edited"
+            elif action == "undo":
+                # Put back what the pipeline extracted, flag and all. The
+                # audit log keeps the decision that is being undone.
+                revised = _machine_field(case_id, medication_id, field, outputs)
+                new_value = revised.normalized or revised.raw
+                new_status = revised.human_status
             else:
                 revised = current
                 new_value = old_value
                 new_status = "approved" if action == "approve" else "rejected"
-            # Any decision means a person has looked at the field, so it stops
-            # waiting for review. validation_status keeps the machine's verdict.
-            revised = revised.model_copy(
-                update={"human_status": new_status, "review_required": False}
-            )
+            if action != "undo":
+                # Any decision means a person has looked at the field, so it
+                # stops waiting for review. validation_status keeps the
+                # machine's verdict.
+                revised = revised.model_copy(
+                    update={"human_status": new_status, "review_required": False}
+                )
             medication = medication.model_copy(update={field: revised})
             cells = [medication.field(name) for name in FIELDS]
             flagged = any(cell.validation_status == "needs_review" for cell in cells)
@@ -258,6 +266,19 @@ def read_audit(
         if case_id is None or event.case_id == case_id:
             events.append(event)
     return events[-limit:]
+
+
+def _machine_field(
+    case_id: str, medication_id: str, field: FieldName, outputs: Path | None
+) -> FieldValue:
+    path = extraction_path(case_id, outputs)
+    if not path.is_file():
+        raise ValueError("The original extraction is missing, so there is nothing to undo to")
+    original = Extraction.model_validate_json(path.read_text(encoding="utf-8"))
+    for medication in original.medications:
+        if medication.id == medication_id:
+            return medication.field(field)
+    raise ValueError("This medication is not in the original extraction")
 
 
 def _save_review(extraction: Extraction, reviews: Path | None) -> None:

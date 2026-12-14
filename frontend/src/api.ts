@@ -1,4 +1,4 @@
-import type { AccessEntry, CaseDetail, CaseSummary, Rect, User } from "./types";
+import type { AccessEntry, CaseDetail, CaseSummary, Decision, Rect, User } from "./types";
 
 // Thrown when the session is missing or has expired, so the app can show the
 // sign-in form instead of an error banner.
@@ -67,12 +67,7 @@ export async function locate(caseId: string, page: number, query: string): Promi
 
 export async function postDecision(
   caseId: string,
-  body: {
-    medication_id: string;
-    field: string;
-    action: "edit" | "approve" | "reject";
-    value?: string;
-  },
+  body: Decision,
 ): Promise<CaseDetail> {
   return read<CaseDetail>(
     await fetch(`/api/cases/${caseId}/decisions`, {

@@ -1,0 +1,113 @@
+import { describe, expect, it } from "vitest";
+import type { CaseSummary, FieldValue, Medication } from "../types";
+import { formatDate, sentence } from "./format";
+import { attentionFirst, confirmable, medState, nextCase, undoable, worklist } from "./review";
+
+function cell(over: Partial<FieldValue> = {}): FieldValue {
+  return {
+    raw: "x",
+    normalized: "x",
+    page: 1,
+    source_text: "x",
+    validation_status: "accepted",
+    review_required: false,
+    reasons: [],
+    human_status: "pending",
+    ...over,
+  };
+}
+
+function med(id: string, over: Partial<Medication> = {}): Medication {
+  return {
+    id,
+    medication_name: cell(),
+    dose: cell(),
+    frequency: cell(),
+    start_date: cell(),
+    prescriber: cell(),
+    source_text: "x",
+    source_page: 1,
+    validation_status: "accepted",
+    review_required: false,
+    ...over,
+  };
+}
+
+function summary(case_id: string, over: Partial<CaseSummary> = {}): CaseSummary {
+  return {
+    case_id,
+    title: case_id,
+    summary: "",
+    extracted: true,
+    medication_count: 2,
+    needs_review: 0,
+    unconfirmed: 10,
+    rule_flags: 0,
+    set: "core",
+    route: "new",
+    mode: "offline",
+    estimated_cost_usd: 0.01,
+    hypothetical: true,
+    ...over,
+  };
+}
+
+describe("review helpers", () => {
+  const flagged = med("b", {
+    validation_status: "needs_review",
+    review_required: true,
+    start_date: cell({ raw: null, normalized: null, review_required: true, validation_status: "needs_review" }),
+  });
+
+  it("puts flagged medications first and keeps the rest in order", () => {
+    expect(attentionFirst([med("a"), flagged, med("c")]).map((item) => item.id)).toEqual(["b", "a", "c"]);
+  });
+
+  it("confirms every waiting value in one go but never a flagged one", () => {
+    const decisions = confirmable([med("a"), flagged]);
+    expect(decisions).toHaveLength(9);
+    expect(decisions.some((item) => item.medication_id === "b" && item.field === "start_date")).toBe(false);
+    expect(decisions.every((item) => item.action === "approve")).toBe(true);
+  });
+
+  it("reports the state of a medication", () => {
+    expect(medState(flagged)).toBe("attention");
+    expect(medState(med("a"))).toBe("clean");
+    const done = med("a", {
+      medication_name: cell({ human_status: "approved" }),
+      dose: cell({ human_status: "edited" }),
+      frequency: cell({ human_status: "approved" }),
+      start_date: cell({ human_status: "rejected" }),
+      prescriber: cell({ human_status: "approved" }),
+    });
+    expect(medState(done)).toBe("confirmed");
+    expect(undoable(done)).toHaveLength(5);
+    expect(undoable(med("a"))).toHaveLength(0);
+  });
+
+  it("orders the worklist and finds the next unfinished packet", () => {
+    const cases = [
+      summary("clean"),
+      summary("done", { unconfirmed: 0 }),
+      summary("flagged", { needs_review: 1 }),
+      summary("missing", { extracted: false, unconfirmed: 0 }),
+      summary("rule", { rule_flags: 1 }),
+    ];
+    expect(worklist(cases).map((item) => item.case_id)).toEqual([
+      "flagged",
+      "rule",
+      "clean",
+      "missing",
+      "done",
+    ]);
+    expect(nextCase(cases, "clean")?.case_id).toBe("flagged");
+    expect(nextCase(cases, "flagged")?.case_id).toBe("rule");
+    expect(nextCase([summary("only")], "only")).toBeNull();
+  });
+
+  it("writes dates and reasons for people", () => {
+    expect(formatDate("2019-08-14")).toBe("Aug 14, 2019");
+    expect(formatDate("sometime in May")).toBe("sometime in May");
+    expect(sentence("start date not found")).toBe("Start date not found.");
+  });
+});

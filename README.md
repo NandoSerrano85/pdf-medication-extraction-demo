@@ -101,7 +101,7 @@ Open http://127.0.0.1:5173 and sign in with a demo account:
 | `adjuster` | `adjuster-demo` | adjuster | read cases, route a case |
 | `admin` | `admin-demo` | admin | read cases, read the access log |
 
-Click a value or its page chip to jump to that page and highlight the source. As `nurse`, edit, approve, or reject a value. The audit log records who changed what and when. Reset drops the local corrections and keeps the log. Nothing in the review flow calls an LLM.
+The packet that needs a person opens first, with its flagged values at the top. Click a medication or a value to jump to its page and highlight the source. As `nurse`, fix the flagged values, then **Confirm all and open the next packet** finishes the packet in one click. The other roles see the same screen without the buttons that change values. The change history records who did what and when. Nothing in the review flow calls an LLM.
 
 ### With a real model
 
@@ -233,20 +233,45 @@ Routing is not a decision. Nothing in this tool approves or denies a request.
 
 The UI is a Vite + React + TypeScript frontend and a FastAPI backend. The page image sits next to the extracted fields. A citation scrolls the page into view and draws a highlight. On a typed page the highlight comes from the PDF text layer. On a scanned page it comes from the word boxes saved at extract time.
 
-Corrections are stored in `data/review/` (gitignored) and appended to an audit log: reviewer, time, medication, field, old value, new value. The original `extraction.json` is not overwritten. The reviewer name is the signed-in account. A request cannot supply a different one.
+Decisions are stored in `data/review/` (gitignored) and appended to an audit log, shown as the change history: reviewer, time, medication, field, old value, new value. The original `extraction.json` is not overwritten. The reviewer name is the signed-in account. A request cannot supply a different one.
 
 Each value carries two separate statuses:
 
 - `validation_status` is the machine's verdict, `accepted` or `needs_review`, with the reason shown under the value ("start date not found"). A reviewer never changes it.
-- `review_required` means the value is still waiting for a person. Approving, editing, or rejecting it clears the flag. A rejection counts as a decision: the value stays in the record, marked rejected.
+- `review_required` means the value is still waiting for a person. Confirming it, changing it, or marking it wrong clears the flag (`approve`, `edit`, and `reject` in the API). Marking a value wrong counts as a decision: the value stays in the record, marked rejected. Undo brings the flag back.
 
 When the adjuster has sent a case to clinical review, the note they wrote shows at the top of this screen.
 
-A medication shows **Needs review** until every flagged value on it has a decision. Then it shows **Reviewed**, and the case's count in the sidebar goes down. A medication that was never flagged shows **Machine-accepted**. Reset brings the flags back.
+### Built for people who are not technical
 
-![Melatonin flagged for a missing date and prescriber, with an audited dose edit](docs/review-audit.png)
+The screen is written for claims adjusters and nurse or physician reviewers. Each common task takes one click.
 
-A narrow window stacks the case list, the page, and the table. Clicking a citation scrolls the page into view.
+| Task | Clicks |
+|---|---|
+| See where a value came from | 1, on the value or the medication |
+| Correct a value | 1 on **Change**, type, press Enter (Esc cancels) |
+| Fill in a value the extractor could not find | 1 on **Type it in**, type, press Enter |
+| Say a missing value really is not in the document | 1 on **Not in the document** |
+| Confirm one medication | 1 on **Confirm** |
+| Confirm a whole packet and move to the next one | 1 on **Confirm all and open the next packet** |
+| Take back a decision | 1 on **Undo** |
+
+How it is laid out:
+
+- **What needs a person comes first.** The packet list puts packets with flagged values or rule flags at the top and finished ones at the bottom, with a check mark. Inside a packet, flagged medications are listed first and open. Clean medications are one line each, with **Show details** for the five values.
+- **Roles.** Only an account that may review sees the buttons that change values. Other roles get the same layout, read-only. Bulk confirm and undo go through the decisions endpoint one value at a time, so its role check covers them.
+- **A flagged value always gets its own decision.** The one-click confirm buttons skip flagged values, and the packet-level button only appears once none are left.
+- **A packet is finished** when every value has been confirmed, changed, or marked wrong. `GET /api/cases` reports the count still waiting as `unconfirmed`.
+- **Undo** puts a value back to what the extractor produced, flag included. It is a decision action (`undo`) on the same endpoint as the others, and it is written to the change history.
+- **Start over** asks before it erases the corrections on a packet. The history is kept.
+- **Plain words.** A medication shows **Needs your attention**, **No issues found**, or **Confirmed**. Dates read as "Aug 14, 2019" and can be typed in any common format. The history reads as sentences in the reviewer's local time.
+- **Cost is out of the way.** The estimated processing cost sits in a closed panel under the medications. Open it for the model and token counts.
+
+![Melatonin listed first and flagged for a missing date and prescriber, after a dose correction](docs/review-audit.png)
+
+On a phone or tablet the layout is one column. The packet list becomes a strip you swipe sideways, buttons grow to finger size, and each value's label sits above it. Tapping a value scrolls up to the page, and **Back to the medications** returns you to where you were. Typing a correction keeps the box on screen. Nothing scrolls sideways down to a 320px-wide screen.
+
+The colors come from a six-color palette: rosewood `#A36361`, dusty rose `#D3A29D`, peach `#E8B298`, sand `#EECC8C`, mint `#BDD1C5` and sage `#9EABA2`. Rosewood carries every action, because it is the only one dark enough for white text. Sage is the packet list, sand marks what needs attention, and mint marks what is confirmed. Text uses darker shades of the same hues, each at 4.5:1 contrast or better. A clearer red is kept for errors and "Marked wrong" so they are not mistaken for a normal button.
 
 ![Narrow layout with the cited page in view](docs/review-mobile.png)
 

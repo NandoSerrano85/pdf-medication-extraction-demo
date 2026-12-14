@@ -100,7 +100,7 @@ export function AdjusterColumn({ detail, canRoute, selectedId, onFocus, onEviden
                       })
                     }
                   >
-                    p.{fact.page}
+                    Page {fact.page}
                   </button>
                 </dd>
               </div>
@@ -149,7 +149,7 @@ export function AdjusterColumn({ detail, canRoute, selectedId, onFocus, onEviden
                       className="page-chip"
                       onClick={() => onFocus(medication, "medication_name")}
                     >
-                      p.{medication.source_page}
+                      Page {medication.source_page}
                     </button>
                   ) : (
                     "—"
@@ -182,7 +182,7 @@ export function AdjusterColumn({ detail, canRoute, selectedId, onFocus, onEviden
             <div className="actions">
               <button
                 type="button"
-                className="mini primary"
+                className="btn primary"
                 disabled={busy}
                 onClick={() => send("clinical_review")}
               >
@@ -190,7 +190,7 @@ export function AdjusterColumn({ detail, canRoute, selectedId, onFocus, onEviden
               </button>
               <button
                 type="button"
-                className="mini"
+                className="btn"
                 disabled={busy || counts.waiting > 0}
                 title={
                   counts.waiting > 0
