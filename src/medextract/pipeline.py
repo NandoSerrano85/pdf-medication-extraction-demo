@@ -25,7 +25,7 @@ from medextract.paths import (
     schema_path,
     write_text_atomic,
 )
-from medextract.pdftext import read_pdf
+from medextract.pdftext import DOCUMENT_SUFFIXES, PageText, read_pdf
 
 _CASE_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}$")
 
@@ -50,6 +50,10 @@ def extract_pdf(
     )
     medications = _medications_from_raw(raw_meds, page_count=len(pages))
     medications = _flag_dose_conflicts(medications)
+    medications = _flag_handwriting(medications, pages)
+    for page in pages:
+        for note in page.notes:
+            warnings.append(f"Page {page.number}, handwriting: {note}.")
     if not medications:
         warnings.append("No medications were extracted.")
     extraction = Extraction(
@@ -118,7 +122,7 @@ def extract_folder(
     destination: Path | None = None,
     inbox: Path | None = None,
 ) -> tuple[list[Extraction], list[tuple[str, str]]]:
-    """Extract every PDF in a folder. Returns the extractions and the failures.
+    """Extract every PDF and image in a folder. Returns the extractions and the failures.
 
     One unreadable file does not stop the rest. A PDF from outside the inbox
     is copied into it, because the review screen renders pages from there.
@@ -131,7 +135,7 @@ def extract_folder(
     done: list[Extraction] = []
     failed: list[tuple[str, str]] = []
     seen: dict[str, str] = {}
-    pdfs = sorted(path for path in folder.iterdir() if path.suffix.lower() == ".pdf")
+    pdfs = sorted(path for path in folder.iterdir() if path.suffix.lower() in DOCUMENT_SUFFIXES)
     for pdf in pdfs:
         try:
             case_id = case_id_for(pdf)
@@ -284,6 +288,45 @@ def _flag_dose_conflicts(medications: list[Medication]) -> list[Medication]:
                 }
             )
         )
+    return flagged
+
+
+HANDWRITING_REASON = "read from handwriting, check it against the page"
+
+
+def _flag_handwriting(medications: list[Medication], pages: list[PageText]) -> list[Medication]:
+    """Send every value read from a handwritten page to a person.
+
+    The reader's own score is not a safe gate: it is confident about
+    "10 mq" and about a drug name that is one letter off. A handwritten
+    value is therefore never accepted by the machine alone.
+    """
+
+    handwritten = {page.number for page in pages if page.kind == "handwriting"}
+    if not handwritten:
+        return medications
+    flagged: list[Medication] = []
+    for medication in medications:
+        updates = {}
+        for name in FIELDS:
+            value = medication.field(name)
+            if value.page not in handwritten or not (value.raw or value.normalized):
+                continue
+            reasons = list(value.reasons)
+            if HANDWRITING_REASON not in reasons:
+                reasons.append(HANDWRITING_REASON)
+            updates[name] = value.model_copy(
+                update={
+                    "validation_status": "needs_review",
+                    "review_required": True,
+                    "reasons": reasons,
+                }
+            )
+        if updates:
+            medication = medication.model_copy(
+                update={**updates, "validation_status": "needs_review", "review_required": True}
+            )
+        flagged.append(medication)
     return flagged
 
 

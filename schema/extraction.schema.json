@@ -49,7 +49,7 @@
       "required": ["page", "kind", "char_count", "text"],
       "properties": {
         "page": { "type": "integer", "minimum": 1 },
-        "kind": { "enum": ["text", "ocr"] },
+        "kind": { "enum": ["text", "ocr", "handwriting"] },
         "char_count": { "type": "integer", "minimum": 0 },
         "text": { "type": "string" }
       }

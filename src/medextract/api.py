@@ -35,7 +35,12 @@ from medextract.clinical import evaluate_rules, load_rules
 from medextract.facts import case_facts
 from medextract.models import FIELDS, FieldName
 from medextract.paths import inbox_dir, output_dir, repo_root, review_dir, samples_dir
-from medextract.pdftext import match_word_boxes, render_page_png, text_search_rects
+from medextract.pdftext import (
+    DOCUMENT_SUFFIXES,
+    match_word_boxes,
+    render_page_png,
+    text_search_rects,
+)
 from medextract.pipeline import case_id_for, load_extraction
 from medextract.review import (
     apply_decision,
@@ -312,7 +317,7 @@ def create_app(
         pdf = _pdf_for(app.state.samples, app.state.inbox, case_id)
         _check_page(case_id, page, app.state.outputs)
         kind = _page_kind(case_id, page, app.state.outputs)
-        if kind == "ocr":
+        if kind in {"ocr", "handwriting"}:
             rects = _cached_ocr_rects(case_id, page, q, app.state.outputs)
         else:
             try:
@@ -470,13 +475,13 @@ def _manifest(samples: Path) -> list[dict]:
 
 
 def _inbox_cases(inbox: Path, taken: set[str]) -> list[dict]:
-    """PDFs dropped into the inbox, as cases. A sample case id always wins."""
+    """Files dropped into the inbox, as cases. A sample case id always wins."""
 
     if not inbox.is_dir():
         return []
     cases = []
     for pdf in sorted(inbox.iterdir()):
-        if pdf.suffix.lower() != ".pdf":
+        if pdf.suffix.lower() not in DOCUMENT_SUFFIXES:
             continue
         try:
             case_id = case_id_for(pdf)
@@ -524,7 +529,7 @@ def _pdf_for(samples: Path, inbox: Path, case_id: str) -> Path:
     folder = inbox if meta.get("set") == "inbox" else samples
     path = folder / name
     if not path.is_file():
-        raise HTTPException(status_code=404, detail="Sample PDF not found")
+        raise HTTPException(status_code=404, detail="Source file not found")
     return path
 
 

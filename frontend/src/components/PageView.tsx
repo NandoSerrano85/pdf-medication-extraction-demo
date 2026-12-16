@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { pageImageUrl } from "../api";
+import { pageKindLabel } from "../lib/format";
 import type { Rect } from "../types";
 
 interface Props {
@@ -47,11 +48,16 @@ export function PageView({
         <button type="button" onClick={() => onPage(page + 1)} disabled={page >= pageCount}>
           Next
         </button>
-        <span className="kind">{kind === "ocr" ? "Scanned page" : "Typed page"}</span>
+        <span className="kind">{pageKindLabel(kind)}</span>
         <span className="count">
           Page {page} of {pageCount}
         </span>
       </div>
+      {kind === "handwriting" ? (
+        <p className="hand-note">
+          Handwriting is often misread. Check every value from this page against the picture.
+        </p>
+      ) : null}
       <div className={cited ? "sheet cited" : "sheet"}>
         {!loaded ? (
           <div className="sheet-loading">{failed ? "This page could not be shown." : "Loading page…"}</div>

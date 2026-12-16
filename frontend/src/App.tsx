@@ -33,6 +33,7 @@ const SET_LABELS: Record<string, string> = {
   messy: "Messy layout",
   holdout: "Held out",
   inbox: "Inbox",
+  handwritten: "Handwritten",
 };
 
 export function App() {

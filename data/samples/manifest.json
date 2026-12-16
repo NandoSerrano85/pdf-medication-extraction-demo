@@ -67,6 +67,30 @@
       "summary": "Held out: written after the parser was changed and never used to tune it.",
       "synthetic": true,
       "set": "holdout"
+    },
+    {
+      "case_id": "hand-reyes-note",
+      "file": "hand-reyes-note.pdf",
+      "title": "Handwritten clinic note, neat hand",
+      "summary": "Handwritten: a typed cover page, then a clinic note in a neat printed hand.",
+      "synthetic": true,
+      "set": "handwritten"
+    },
+    {
+      "case_id": "hand-brandt-rx",
+      "file": "hand-brandt-rx.png",
+      "title": "Prescription photo, casual hand",
+      "summary": "Handwritten: a phone photo of a prescription pad, saved as an image file.",
+      "synthetic": true,
+      "set": "handwritten"
+    },
+    {
+      "case_id": "hand-quinn-cursive",
+      "file": "hand-quinn-cursive.pdf",
+      "title": "Handwritten orders, cursive",
+      "summary": "Handwritten: joined-up cursive, the hardest of the three hands.",
+      "synthetic": true,
+      "set": "handwritten"
     }
   ]
 }

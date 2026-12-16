@@ -6,3 +6,7 @@ openai_model: gpt-4o-mini
 # The default model thinks before it answers, and thinking counts against
 # this cap. A low cap truncates the JSON on long packets.
 max_output_tokens: 16000
+# An image-only page is read as handwriting when Tesseract's mean word
+# confidence (0 to 100) is below this. Printed scans in this repo score 94 or
+# more. Set it to 0 to never use the handwriting reader.
+handwriting_below_confidence: 90

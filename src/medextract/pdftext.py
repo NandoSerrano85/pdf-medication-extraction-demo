@@ -1,4 +1,10 @@
-"""Per-page text for born-digital PDFs, and Tesseract for image-only pages."""
+"""Per-page text for born-digital PDFs, and OCR for image-only pages.
+
+An image-only page goes to Tesseract first. When Tesseract is unsure of what
+it read, the page is taken to be handwriting and read again with the
+handwriting reader. A photo or scan saved as an image file is opened the same
+way as a one-page PDF.
+"""
 
 from __future__ import annotations
 
@@ -11,18 +17,36 @@ from pathlib import Path
 import pymupdf
 from PIL import Image
 
+from medextract.cost import load_settings
+from medextract.handwriting import read_handwriting, reader_available
+
 # A page with almost no letters is treated as an image even if a stray
 # watermark character survived embedding.
 _MIN_TEXT_CHARS = 20
 
 
+# Tesseract's mean word confidence is 94 or more on the printed scans in this
+# repo and 90 or less on every handwriting sample tried. Below this, the page
+# is read as handwriting. Override with handwriting_below_confidence in
+# config/settings.yaml.
+_HANDWRITING_BELOW = 90.0
+# Longest side, in pixels, of a page rendered for reading or for the screen.
+# A phone photo opened as a page would otherwise render several times larger.
+_MAX_RENDER_SIDE = 2400
+
+IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".tif", ".tiff")
+DOCUMENT_SUFFIXES = (".pdf", *IMAGE_SUFFIXES)
+
+
 @dataclass(frozen=True)
 class PageText:
     number: int
-    kind: str  # "text" or "ocr"
+    kind: str  # "text", "ocr" or "handwriting"
     text: str
     # Fractional word boxes for scanned pages, filled once during extraction.
     words: tuple[dict, ...] = ()
+    # What the handwriting reader repaired on this page, for the reviewer.
+    notes: tuple[str, ...] = ()
 
 
 def tesseract_available() -> bool:
@@ -45,28 +69,56 @@ def read_pdf(path: Path) -> list[PageText]:
                 preliminary.append((index, "ocr", ""))
         if needs_ocr and not tesseract_available():
             raise RuntimeError(
-                "This PDF has an image-only page and tesseract is not installed. "
+                "This file has an image-only page and tesseract is not installed. "
                 "Install the tesseract-ocr package and rerun."
             )
         for index, kind, text in preliminary:
             words: tuple[dict, ...] = ()
+            notes: tuple[str, ...] = ()
             if kind == "ocr":
-                text, words = ocr_page_content(document[index - 1])
+                image = _page_image(document[index - 1], dpi=200)
+                text, words, confidence = ocr_image(image)
+                if _looks_handwritten(confidence):
+                    kind = "handwriting"
+                    if reader_available():
+                        read = read_handwriting(image)
+                        text, words, notes = read.text, read.words, read.notes
+                    else:
+                        notes = (
+                            "the handwriting reader is not installed, so this page "
+                            "was read with the print reader",
+                        )
                 text = _clean(text)
-            pages.append(PageText(number=index, kind=kind, text=text, words=words))
+            pages.append(PageText(number=index, kind=kind, text=text, words=words, notes=notes))
         return pages
     finally:
         document.close()
 
 
-def ocr_page_content(page: pymupdf.Page) -> tuple[str, tuple[dict, ...]]:
-    """One render, then text plus word boxes. The API must not call Tesseract."""
+def _looks_handwritten(confidence: float | None) -> bool:
+    if confidence is None:
+        return False
+    limit = load_settings().get("handwriting_below_confidence")
+    return confidence < float(_HANDWRITING_BELOW if limit is None else limit)
+
+
+def _capped_zoom(page: pymupdf.Page, zoom: float) -> float:
+    longest = max(float(page.rect.width), float(page.rect.height)) or 1.0
+    return min(zoom, _MAX_RENDER_SIDE / longest)
+
+
+def _page_image(page: pymupdf.Page, *, dpi: int) -> Image.Image:
+    zoom = _capped_zoom(page, dpi / 72)
+    pixmap = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False)
+    return Image.open(io.BytesIO(pixmap.tobytes("png"))).convert("RGB")
+
+
+def ocr_image(image: Image.Image) -> tuple[str, tuple[dict, ...], float | None]:
+    """Text, word boxes and mean word confidence. The API must not call Tesseract."""
 
     import pytesseract
 
-    zoom = 200 / 72
-    pixmap = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False)
-    image = Image.open(io.BytesIO(pixmap.tobytes("png"))).convert("L")
+    image = image.convert("L")
     text = pytesseract.image_to_string(image, lang="eng", config="--psm 6", timeout=30)
     data = pytesseract.image_to_data(
         image,
@@ -77,6 +129,7 @@ def ocr_page_content(page: pymupdf.Page) -> tuple[str, tuple[dict, ...]]:
     )
     width, height = image.size
     grouped: dict[tuple, list[dict]] = {}
+    confidences: list[float] = []
     for index, word in enumerate(data["text"]):
         if not str(word).strip():
             continue
@@ -86,6 +139,7 @@ def ocr_page_content(page: pymupdf.Page) -> tuple[str, tuple[dict, ...]]:
             confidence = -1
         if confidence < 0:
             continue
+        confidences.append(confidence)
         key = (data["block_num"][index], data["par_num"][index], data["line_num"][index])
         grouped.setdefault(key, []).append(
             {
@@ -99,13 +153,15 @@ def ocr_page_content(page: pymupdf.Page) -> tuple[str, tuple[dict, ...]]:
     words: list[dict] = []
     for line_words in grouped.values():
         words.extend(line_words)
-    return text, tuple(words)
+    mean = sum(confidences) / len(confidences) if confidences else None
+    return text, tuple(words), mean
 
 
 def render_page_png(path: Path, page_number: int, *, zoom: float = 1.8) -> bytes:
     document = pymupdf.open(path)
     try:
         page = document[page_number - 1]
+        zoom = _capped_zoom(page, zoom)
         pixmap = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False)
         return pixmap.tobytes("png")
     finally:

@@ -1,0 +1,33 @@
+{
+  "case_id": "hand-reyes-note",
+  "synthetic": true,
+  "medications": [
+    {
+      "medication_name": "metformin",
+      "dose": "500 mg",
+      "frequency": "twice daily",
+      "start_date": "2025-03-14",
+      "prescriber": "Dr. Elena Park",
+      "source_page": 2,
+      "source_kind": "handwritten"
+    },
+    {
+      "medication_name": "lisinopril",
+      "dose": "10 mg",
+      "frequency": "once daily",
+      "start_date": "2024-01-08",
+      "prescriber": "Dr. Elena Park",
+      "source_page": 2,
+      "source_kind": "handwritten"
+    },
+    {
+      "medication_name": "atorvastatin",
+      "dose": "40 mg",
+      "frequency": "at bedtime",
+      "start_date": "2024-01-08",
+      "prescriber": "Dr. Elena Park",
+      "source_page": 2,
+      "source_kind": "handwritten"
+    }
+  ]
+}

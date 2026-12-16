@@ -129,7 +129,7 @@ def test_sets_are_scored_apart_and_core_numbers_do_not_move(sample_extractions):
     report = evaluate(output_root=destination)
     assert report["case_count"] == 5
     assert report["overall"]["exact_match_rate"] >= 0.96
-    assert set(report["other_sets"]) == {"holdout", "messy"}
+    assert set(report["other_sets"]) == {"handwritten", "holdout", "messy"}
     messy = report["other_sets"]["messy"]
     assert messy["case_count"] == 3
     # These three layouts were used to shape the parser, so this is a

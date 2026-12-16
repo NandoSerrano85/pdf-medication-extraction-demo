@@ -161,7 +161,9 @@ def test_sample_cases_produce_the_documented_flags(sample_extractions):
             if item["status"] == "flag"
         )
         for case_id, extraction in by_id.items()
-        if not case_id.startswith("holdout-")
+        # Handwritten notes have their own check in test_handwriting.py: what
+        # they flag depends on what the reader could make out.
+        if not case_id.startswith(("holdout-", "hand-"))
     }
     assert flagged == {
         "case-hale-htn": [],

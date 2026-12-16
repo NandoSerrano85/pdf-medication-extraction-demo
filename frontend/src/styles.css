@@ -197,6 +197,15 @@ button:focus-visible, input:focus-visible {
   color: var(--muted);
 }
 .snippet q { color: var(--ink); }
+.hand-note {
+  width: min(100%, 720px);
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--amber-soft);
+  color: var(--amber);
+  font-size: 0.9rem;
+}
 
 .todo {
   background: var(--sheet);

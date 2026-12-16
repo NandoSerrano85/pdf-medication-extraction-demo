@@ -22,6 +22,13 @@ export const FIELD_LABELS: Record<string, string> = {
   prescriber: "Prescriber",
 };
 
+// The words a reviewer sees for how a page was read.
+export function pageKindLabel(kind: string): string {
+  if (kind === "handwriting") return "Handwritten page";
+  if (kind === "ocr") return "Scanned page";
+  return "Typed page";
+}
+
 export function displayValue(raw: string | null, normalized: string | null): string {
   return normalized || raw || "—";
 }

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-13T23:47:26+00:00",
+  "generated_at": "2026-12-16T04:05:08+00:00",
   "disclaimer": "Synthetic fictional charts only. Scores are for this demo's extractor, not a clinical validation.",
   "case_count": 5,
   "overall": {
@@ -197,6 +197,71 @@
       "gold_medications": 7,
       "page_citation_accuracy": 1.0,
       "field_page_accuracy": 1.0
+    },
+    "handwritten": {
+      "fields": {
+        "medication_name": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        },
+        "dose": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        },
+        "frequency": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        },
+        "start_date": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        },
+        "prescriber": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        }
+      },
+      "fields_micro": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null
+      },
+      "medication": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null
+      },
+      "exact_match_rate": null,
+      "exact_match_count": 0,
+      "gold_medications": 0,
+      "page_citation_accuracy": null,
+      "field_page_accuracy": null
     }
   },
   "cases": [
@@ -688,6 +753,424 @@
     "note": "Estimates from config/pricing.yaml. Offline runs are hypothetical: no API call was made and nothing was billed."
   },
   "other_sets": {
+    "handwritten": {
+      "case_count": 3,
+      "overall": {
+        "fields": {
+          "medication_name": {
+            "tp": 7,
+            "fp": 1,
+            "fn": 1,
+            "precision": 0.875,
+            "recall": 0.875,
+            "f1": 0.875
+          },
+          "dose": {
+            "tp": 7,
+            "fp": 1,
+            "fn": 1,
+            "precision": 0.875,
+            "recall": 0.875,
+            "f1": 0.875
+          },
+          "frequency": {
+            "tp": 6,
+            "fp": 1,
+            "fn": 2,
+            "precision": 0.8571,
+            "recall": 0.75,
+            "f1": 0.8
+          },
+          "start_date": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 4,
+            "precision": 1.0,
+            "recall": 0.4286,
+            "f1": 0.6
+          },
+          "prescriber": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 6,
+            "precision": 1.0,
+            "recall": 0.25,
+            "f1": 0.4
+          }
+        },
+        "fields_micro": {
+          "tp": 25,
+          "fp": 3,
+          "fn": 14,
+          "precision": 0.8929,
+          "recall": 0.641,
+          "f1": 0.7463
+        },
+        "medication": {
+          "tp": 7,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.875,
+          "recall": 0.875,
+          "f1": 0.875
+        },
+        "exact_match_rate": 0.125,
+        "exact_match_count": 1,
+        "gold_medications": 8,
+        "page_citation_accuracy": 1.0,
+        "field_page_accuracy": 1.0
+      },
+      "cases": [
+        {
+          "case_id": "hand-reyes-note",
+          "gold_count": 3,
+          "pred_count": 3,
+          "overall": {
+            "fields": {
+              "medication_name": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "dose": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "frequency": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "start_date": {
+                "tp": 3,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "prescriber": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 3,
+                "precision": null,
+                "recall": 0.0,
+                "f1": null
+              }
+            },
+            "fields_micro": {
+              "tp": 12,
+              "fp": 0,
+              "fn": 3,
+              "precision": 1.0,
+              "recall": 0.8,
+              "f1": 0.8889
+            },
+            "medication": {
+              "tp": 3,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "exact_match_rate": 0.0,
+            "exact_match_count": 0,
+            "gold_medications": 3,
+            "page_citation_accuracy": 1.0,
+            "field_page_accuracy": 1.0
+          },
+          "errors": [
+            {
+              "type": "missing_field",
+              "case_id": "hand-reyes-note",
+              "medication": "metformin",
+              "field": "prescriber",
+              "kind": "handwritten",
+              "expected": "Dr. Elena Park",
+              "actual": ""
+            },
+            {
+              "type": "missing_field",
+              "case_id": "hand-reyes-note",
+              "medication": "lisinopril",
+              "field": "prescriber",
+              "kind": "handwritten",
+              "expected": "Dr. Elena Park",
+              "actual": ""
+            },
+            {
+              "type": "missing_field",
+              "case_id": "hand-reyes-note",
+              "medication": "atorvastatin",
+              "field": "prescriber",
+              "kind": "handwritten",
+              "expected": "Dr. Elena Park",
+              "actual": ""
+            }
+          ],
+          "usage": {
+            "provider": "offline",
+            "model": "rules-fallback",
+            "priced_model": "claude-sonnet-5-5",
+            "input_tokens": 478,
+            "output_tokens": 453,
+            "token_source": "char_estimate",
+            "estimated_cost_usd": 0.005486,
+            "hypothetical": true,
+            "pricing_note": "Hypothetical: offline mode did not call an API and nothing was billed. Token counts estimate about 4 characters per token. Estimate only, from the published on-demand list price below. It excludes prompt caching, batch discounts, and regional multipliers. Offline mode does not call an API. Its token counts are a character estimate (about 4 characters per token) and its dollar figure is hypothetical for default_model."
+          }
+        },
+        {
+          "case_id": "hand-brandt-rx",
+          "gold_count": 2,
+          "pred_count": 2,
+          "overall": {
+            "fields": {
+              "medication_name": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "dose": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "frequency": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "start_date": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": null
+              },
+              "prescriber": {
+                "tp": 2,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "fields_micro": {
+              "tp": 8,
+              "fp": 0,
+              "fn": 1,
+              "precision": 1.0,
+              "recall": 0.8889,
+              "f1": 0.9412
+            },
+            "medication": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "exact_match_rate": 0.5,
+            "exact_match_count": 1,
+            "gold_medications": 2,
+            "page_citation_accuracy": 1.0,
+            "field_page_accuracy": 1.0
+          },
+          "errors": [
+            {
+              "type": "missing_field",
+              "case_id": "hand-brandt-rx",
+              "medication": "amlodipine",
+              "field": "start_date",
+              "kind": "handwritten",
+              "expected": "2025-02-03",
+              "actual": ""
+            }
+          ],
+          "usage": {
+            "provider": "offline",
+            "model": "rules-fallback",
+            "priced_model": "claude-sonnet-5-5",
+            "input_tokens": 378,
+            "output_tokens": 293,
+            "token_source": "char_estimate",
+            "estimated_cost_usd": 0.003686,
+            "hypothetical": true,
+            "pricing_note": "Hypothetical: offline mode did not call an API and nothing was billed. Token counts estimate about 4 characters per token. Estimate only, from the published on-demand list price below. It excludes prompt caching, batch discounts, and regional multipliers. Offline mode does not call an API. Its token counts are a character estimate (about 4 characters per token) and its dollar figure is hypothetical for default_model."
+          }
+        },
+        {
+          "case_id": "hand-quinn-cursive",
+          "gold_count": 3,
+          "pred_count": 3,
+          "overall": {
+            "fields": {
+              "medication_name": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 1,
+                "precision": 0.6667,
+                "recall": 0.6667,
+                "f1": 0.6667
+              },
+              "dose": {
+                "tp": 2,
+                "fp": 1,
+                "fn": 1,
+                "precision": 0.6667,
+                "recall": 0.6667,
+                "f1": 0.6667
+              },
+              "frequency": {
+                "tp": 1,
+                "fp": 1,
+                "fn": 2,
+                "precision": 0.5,
+                "recall": 0.3333,
+                "f1": 0.4
+              },
+              "start_date": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 3,
+                "precision": null,
+                "recall": 0.0,
+                "f1": null
+              },
+              "prescriber": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 3,
+                "precision": null,
+                "recall": 0.0,
+                "f1": null
+              }
+            },
+            "fields_micro": {
+              "tp": 5,
+              "fp": 3,
+              "fn": 10,
+              "precision": 0.625,
+              "recall": 0.3333,
+              "f1": 0.4348
+            },
+            "medication": {
+              "tp": 2,
+              "fp": 1,
+              "fn": 1,
+              "precision": 0.6667,
+              "recall": 0.6667,
+              "f1": 0.6667
+            },
+            "exact_match_rate": 0.0,
+            "exact_match_count": 0,
+            "gold_medications": 3,
+            "page_citation_accuracy": 1.0,
+            "field_page_accuracy": 1.0
+          },
+          "errors": [
+            {
+              "type": "missing_field",
+              "case_id": "hand-quinn-cursive",
+              "medication": "sertraline",
+              "field": "start_date",
+              "kind": "handwritten",
+              "expected": "2025-05-06",
+              "actual": ""
+            },
+            {
+              "type": "missing_field",
+              "case_id": "hand-quinn-cursive",
+              "medication": "sertraline",
+              "field": "prescriber",
+              "kind": "handwritten",
+              "expected": "Dr. Nora Quinn",
+              "actual": ""
+            },
+            {
+              "type": "missing_field",
+              "case_id": "hand-quinn-cursive",
+              "medication": "gabapentin",
+              "field": "frequency",
+              "kind": "handwritten",
+              "expected": "three times daily",
+              "actual": ""
+            },
+            {
+              "type": "missing_field",
+              "case_id": "hand-quinn-cursive",
+              "medication": "gabapentin",
+              "field": "start_date",
+              "kind": "handwritten",
+              "expected": "2024-11-12",
+              "actual": ""
+            },
+            {
+              "type": "missing_field",
+              "case_id": "hand-quinn-cursive",
+              "medication": "gabapentin",
+              "field": "prescriber",
+              "kind": "handwritten",
+              "expected": "Dr. Nora Quinn",
+              "actual": ""
+            },
+            {
+              "type": "missing_medication",
+              "case_id": "hand-quinn-cursive",
+              "medication": "warfarin",
+              "field": "medication_name",
+              "kind": "handwritten",
+              "expected": "warfarin",
+              "actual": ""
+            },
+            {
+              "type": "extra_medication",
+              "case_id": "hand-quinn-cursive",
+              "medication": "wanfakin",
+              "field": "medication_name",
+              "kind": "handwritten",
+              "expected": "",
+              "actual": "wanfakin"
+            }
+          ],
+          "usage": {
+            "provider": "offline",
+            "model": "rules-fallback",
+            "priced_model": "claude-sonnet-5-5",
+            "input_tokens": 370,
+            "output_tokens": 399,
+            "token_source": "char_estimate",
+            "estimated_cost_usd": 0.00473,
+            "hypothetical": true,
+            "pricing_note": "Hypothetical: offline mode did not call an API and nothing was billed. Token counts estimate about 4 characters per token. Estimate only, from the published on-demand list price below. It excludes prompt caching, batch discounts, and regional multipliers. Offline mode does not call an API. Its token counts are a character estimate (about 4 characters per token) and its dollar figure is hypothetical for default_model."
+          }
+        }
+      ]
+    },
     "holdout": {
       "case_count": 1,
       "overall": {

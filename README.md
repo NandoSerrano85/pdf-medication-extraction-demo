@@ -1,6 +1,6 @@
 # Medication extraction demo
 
-A small, runnable example of pulling medications out of medical-style PDFs. It handles typed pages and scanned image-only pages, cites the page each value came from, validates the result, checks the medications against a set of written rules, and puts a reviewer in front of the page and the table together.
+A small, runnable example of pulling medications out of medical-style PDFs. It handles typed pages, scanned image-only pages, and handwritten notes (as a PDF page or a photo), cites the page each value came from, validates the result, checks the medications against a set of written rules, and puts a reviewer in front of the page and the table together.
 
 Every chart in this repository is **synthetic**. The names, dates, and doses are fictional. This is a demonstration of a pipeline, not a clinical tool and not a place to put real patient files.
 
@@ -29,18 +29,29 @@ Four more packets test layouts the five above do not use. They are scored apart 
 | `messy-ito-discharge` | messy | Each order starts with CONTINUE, NEW, CHANGED or STOPPED |
 | `holdout-okafor-mixed` | holdout | Mixed phrasing, written after the parser was changed and never used to tune it |
 
-The generator is `scripts/generate_samples.py` for the first five and `scripts/generate_messy.py` for these four. Both stamp every page SYNTHETIC. Scanned pages are rasterized, skewed, noised, JPEG-compressed, and re-embedded with no text layer.
+Three handwritten notes are scored as their own set (see [Handwritten notes](#handwritten-notes)):
+
+| Case | Set | What is different |
+| --- | --- | --- |
+| `hand-reyes-note` | handwritten | A typed cover page, then a clinic note in a neat printed hand |
+| `hand-brandt-rx` | handwritten | A phone photo of a prescription pad, saved as a PNG, not a PDF |
+| `hand-quinn-cursive` | handwritten | Joined-up cursive, the hardest of the three |
+
+The generator is `scripts/generate_samples.py` for the first five, `scripts/generate_messy.py` for the next four, and `scripts/generate_handwritten.py` for the handwritten notes. All stamp every page SYNTHETIC. Scanned pages are rasterized, skewed, noised, JPEG-compressed, and re-embedded with no text layer.
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-  pdf[Synthetic PDF] --> read[Per-page text]
+  pdf[Synthetic PDF or photo] --> read[Per-page text]
   read --> kind{Enough text on the page?}
   kind -->|yes| text[Use the text layer]
   kind -->|no| ocr[Tesseract OCR, word boxes saved once]
+  ocr --> sure{Tesseract sure of what it read?}
+  sure -->|no| hand[Handwriting reader, every value sent to a person]
   text --> mode{API key set?}
-  ocr --> mode
+  sure -->|yes| mode
+  hand --> mode
   mode -->|no| rules[Offline rules extractor]
   mode -->|ANTHROPIC_API_KEY| claude[Claude, JSON output]
   mode -->|else OPENAI_API_KEY| openai[OpenAI, JSON output]
@@ -57,11 +68,11 @@ flowchart TD
 
 Offline mode is the default. It is a deterministic rules parser over the page text, not a recording of the answer key. If `ANTHROPIC_API_KEY` is set, `auto` calls Claude. If only `OPENAI_API_KEY` is set, it calls OpenAI. A failed live call stops with an error, and so does a reply that is cut off or refused. It does not quietly switch to the rules parser or save an empty result.
 
-Word boxes for scanned pages are computed during extraction and stored in `outputs/<case>/ocr_boxes.json`, for cases that have a scanned page. The review API reads that file when you click a citation. It does not run Tesseract on the request.
+Word boxes for scanned pages are computed during extraction and stored in `outputs/<case>/ocr_boxes.json`, for cases that have a scanned page. The review API reads that file when you click a citation. It does not run Tesseract or the handwriting reader on the request.
 
 ## Quickstart
 
-You need Python 3.12 (3.11 or newer can work), [Tesseract](https://github.com/tesseract-ocr/tesseract), and Node 22 if you want the review screen. The sample PDFs are already in the repo.
+You need Python 3.12 (3.11 or newer can work), [Tesseract](https://github.com/tesseract-ocr/tesseract), and Node 22 if you want the review screen. The handwriting reader installs with the Python package and needs no download or account. The sample files are already in the repo.
 
 ```bash
 python3.12 -m venv .venv
@@ -73,17 +84,17 @@ pip install -e ".[dev]"
 make demo
 ```
 
-`make demo` extracts all nine committed cases with the offline parser and writes `reports/eval_report.md` and `reports/eval_report.json`.
+`make demo` extracts all twelve committed cases with the offline parser and writes `reports/eval_report.md` and `reports/eval_report.json`.
 
-### Your own PDFs
+### Your own PDFs and photos
 
-Drop PDFs into `data/inbox/` and run:
+Drop PDFs, or photos and scans of a note saved as PNG, JPG or TIFF, into `data/inbox/` and run:
 
 ```bash
 make inbox        # python -m medextract extract --dir data/inbox --provider offline
 ```
 
-Each file becomes a case named after its file name (`Case File (2).pdf` becomes `case-file-2`) with `outputs/<case>/extraction.json`, `medications.csv`, and `findings.json`. The cases then show in the review screen tagged **Inbox**. `--dir` takes any folder, and PDFs from elsewhere are copied into `data/inbox/` so the screen can render their pages. One unreadable file is reported and the rest still run. The inbox is gitignored.
+Each file becomes a case named after its file name (`Case File (2).pdf` becomes `case-file-2`) with `outputs/<case>/extraction.json`, `medications.csv`, and `findings.json`. The cases then show in the review screen tagged **Inbox**. `--dir` takes any folder, and files from elsewhere are copied into `data/inbox/` so the screen can render their pages. One unreadable file is reported and the rest still run. The inbox is gitignored.
 
 Inbox cases have no hand labels, so they are not part of the eval. Use synthetic files only.
 
@@ -117,7 +128,7 @@ The Claude call caps its output at `max_output_tokens` in the same file (16,000)
 
 ### Docker
 
-`docker compose up --build` serves the API and the built frontend on port 8000. The container extracts the sample cases offline on first start. Tesseract is installed in the image.
+`docker compose up --build` serves the API and the built frontend on port 8000. The container extracts the sample cases offline on first start. Tesseract and the handwriting reader are installed in the image.
 
 ## How the eval works
 
@@ -163,6 +174,31 @@ Read the three rows together:
 - **Held out.** One more packet was written after those changes and has never been used to tune anything. The parser found 2 of its 5 medications and got none fully right. It missed "Take 1 tablet (25 mg) of carvedilol", a name followed by a comma, and a name with a digit in it. It also gave amlodipine the wrong prescriber and accepted it without a flag, because a wrapped line ending in "Prescriber: Dr. Priya Shah." was read as a page header.
 
 The held-out row is the honest estimate of the offline parser on a layout nobody prepared it for, and one packet is a small sample. Each new layout needs a new rule. This is the part of the pipeline the live model path exists for, and that path has not been run in this repository.
+
+### Handwritten notes
+
+![A phone photo of a handwritten prescription with the levothyroxine line highlighted, and every value marked for a person to check](docs/review-handwriting.png)
+
+Tesseract is built for print. On a felt-tip cursive order it read "Metformin 500 mg PO BID" as "Heffrin 500 Hg Po BfD". So an image-only page goes to Tesseract first, and when Tesseract's own confidence is below 90 out of 100 the page is taken to be handwriting and read again with [RapidOCR](https://github.com/RapidAI/RapidOCR), a small open reader whose models come inside the pip package. It runs on the CPU in about half a second a page. No API is called and nothing is downloaded. The printed scans in this repo score 94 or more, so they stay on Tesseract and their numbers do not move.
+
+Three things keep a misread from slipping through:
+
+- **Every value read from a handwritten page goes to a person.** It is never stored as accepted, whatever the reader's score, because the reader is just as confident when it is wrong. The page is labeled **Handwritten page** with a reminder to check against the picture, and the one-click confirm does not cover these values.
+- **Repairs are shown, not hidden.** The reader mixes up look-alike characters. A few safe repairs are made (`5OO mg` to `500 mg`, `10 mq` to `10 mg`, `B1D` to `BID`), and a near-miss drug name is corrected against the 79 names in `config/drug_names.txt` (`Motformin` to `Metformin`). Each repair is listed on the case, for example "Page 2, handwriting: read 'Motformin' as 'Metformin'." A name that is not close enough to one listed drug is left as written.
+- **A line that cannot be read is reported.** The case says how many lines were unreadable and asks the reviewer to look over the page, since an unread line can be a missing medication.
+
+The offline scores on the three handwritten notes, from `reports/eval_report.md`:
+
+| Note | Medications found | Field F1 | What went wrong |
+| --- | ---: | ---: | --- |
+| Neat printed hand | 3 of 3 | 0.889 | "Ordering provider" was misread, so no prescriber on any of the three |
+| Casual hand, phone photo | 2 of 2 | 0.941 | A start date read as `213/2025` and was left empty |
+| Cursive | 2 of 3 | 0.435 | Warfarin read as "Wanfakin", `TID` as `110`, no start dates, no prescriber |
+| All three | 7 of 8 | 0.746 | Exact match on 1 of 8 medications |
+
+Read these as an upper bound. The notes are drawn with handwriting-style fonts, jittered word by word, then skewed and speckled. That is far tidier than a real clinician's hand, and three notes is a small sample. On real handwriting expect the cursive row or worse. This is the input where a vision model reading the page image would help most, and that path is not connected here.
+
+The check for handwriting is one number for the whole page. A printed form with a few handwritten words on it will usually score as print and stay on Tesseract, which will garble the handwritten part.
 
 ## Medication rules
 
@@ -306,7 +342,7 @@ make typecheck # tsc
 npm --prefix frontend test
 ```
 
-`tests/test_clinical_rules.py` covers each rule type, the page evidence on every finding, and the three flags above. `tests/test_inbox_and_layouts.py` covers the folder drop, the new layout rules, and the separately scored sets. `tests/test_adjuster.py` covers the request details, routing, and who may route. `tests/test_auth.py` covers sign-in, lockout, session expiry and tampering, what each role is refused, and the access log. `tests/test_hardening.py` covers concurrent saves and reads, oversized and out-of-range input, a damaged audit line, and a cut-off or refused model reply. The live providers are tested with stubbed clients. No test calls a real API.
+`tests/test_clinical_rules.py` covers each rule type, the page evidence on every finding, and the three flags above. `tests/test_inbox_and_layouts.py` covers the folder drop, the new layout rules, and the separately scored sets. `tests/test_handwriting.py` covers the repairs and what they leave alone, that a printed scan is not taken for handwriting, that no handwritten value is accepted unseen, photo files as cases, and the handwritten scores. `tests/test_adjuster.py` covers the request details, routing, and who may route. `tests/test_auth.py` covers sign-in, lockout, session expiry and tampering, what each role is refused, and the access log. `tests/test_hardening.py` covers concurrent saves and reads, oversized and out-of-range input, a damaged audit line, and a cut-off or refused model reply. The live providers are tested with stubbed clients. No test calls a real API.
 
 GitHub Actions (`.github/workflows/ci.yml`) installs Tesseract, runs ruff and pytest, runs the offline extract and eval, then typechecks and tests the frontend.
 
@@ -315,6 +351,7 @@ GitHub Actions (`.github/workflows/ci.yml`) installs Tesseract, runs ruff and py
 ```bash
 python scripts/generate_samples.py   # the five core packets
 python scripts/generate_messy.py     # the messy-layout and held-out packets
+python scripts/generate_handwritten.py   # the handwritten notes (needs three fonts, see the script)
 make demo
 ```
 
@@ -330,6 +367,7 @@ Regenerating changes pixels, so OCR of the scans can move. Re-read the eval repo
 - **The offline parser does not generalize.** It scored 2 of 5 medications, none exact, on the one packet it was never tuned on, and it accepted a wrong prescriber there without flagging it. Expect similar on your own PDFs until a rule is written for their layout.
 - **The committed scores are the offline parser plus Tesseract**, not a live Claude or OpenAI run. A live model can do better or worse. This repo does not claim a clinical accuracy number.
 - **The scans are clean.** They are slightly skewed and lightly noised so Tesseract can still read them. A phone photo, a stamp across the dose, or a worse resolution would score lower. The perfect scanned F1 is a property of these files, not of OCR in general.
+- **Handwriting is read poorly, and the samples are easy.** The handwritten notes are fonts, not real handwriting. The reader lost one medication in eight and most prescribers and start dates on them, and real notes will be worse. Every handwritten value is sent to a person for that reason. A medication the reader never made out is not on the screen at all.
 - **Dates are US month/day.** `01/15/2024` becomes `2024-01-15`. A day-first document would be wrong.
 - **The abbreviation list is short** (for example HCTZ, ASA, APAP, QD, BID, QHS). Anything outside it is passed through or dropped. Seven brand names map to their generic (for example Tylenol, Lipitor, Coumadin). Any other brand written alone is kept as written.
 - **Discontinued lines are skipped** when they say discontinued, "do not restart", "not prescribed", or "not filled", or start with STOP, STOPPED, HOLD or HELD. Other negation phrasing can be kept by mistake.
@@ -343,10 +381,10 @@ src/medextract/     pipeline, providers, rule engine, API
 frontend/           review UI
 scripts/            sample generators and the dev server script
 tests/              pytest suite
-data/samples/       committed synthetic PDFs
-data/inbox/         drop your own PDFs here (not committed)
+data/samples/       committed synthetic PDFs and one photo
+data/inbox/         drop your own PDFs and photos here (not committed)
 data/ground_truth/  hand labels
-config/             model names, the price table, the medication rules, and demo accounts
+config/             model names, the price table, the medication rules, drug names for spelling repair, and demo accounts
 schema/             JSON Schema for an extraction
 reports/            committed offline eval
 docs/               screenshots of the review UI

@@ -17,6 +17,8 @@ rules:
 
 generate:
 	$(PYTHON) scripts/generate_samples.py
+	$(PYTHON) scripts/generate_messy.py
+	$(PYTHON) scripts/generate_handwritten.py
 
 test:
 	$(PYTHON) -m pytest

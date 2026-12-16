@@ -24,7 +24,7 @@ FieldName = Literal[
 ValidationStatus = Literal["accepted", "needs_review"]
 HumanStatus = Literal["pending", "approved", "rejected", "edited"]
 ProviderName = Literal["offline", "anthropic", "openai"]
-PageKind = Literal["text", "ocr"]
+PageKind = Literal["text", "ocr", "handwriting"]
 TokenSource = Literal["provider_usage", "char_estimate"]
 
 FIELDS: tuple[FieldName, ...] = (

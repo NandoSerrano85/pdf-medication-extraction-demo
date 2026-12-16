@@ -48,7 +48,7 @@ export interface Extraction {
   mode: string;
   model: string;
   page_count: number;
-  pages: { page: number; kind: "text" | "ocr"; char_count: number; text: string }[];
+  pages: { page: number; kind: "text" | "ocr" | "handwriting"; char_count: number; text: string }[];
   medications: Medication[];
   usage: Usage;
   warnings: string[];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { displayValue, formatTokens, formatUsd } from "./format";
+import { displayValue, formatTokens, formatUsd, pageKindLabel } from "./format";
 
 describe("formatUsd", () => {
   it("shows cents for ordinary amounts and extra digits for fractions of a cent", () => {
@@ -12,6 +12,14 @@ describe("formatUsd", () => {
 describe("formatTokens", () => {
   it("groups thousands", () => {
     expect(formatTokens(12345)).toBe("12,345");
+  });
+});
+
+describe("pageKindLabel", () => {
+  it("names each way a page was read in plain words", () => {
+    expect(pageKindLabel("text")).toBe("Typed page");
+    expect(pageKindLabel("ocr")).toBe("Scanned page");
+    expect(pageKindLabel("handwriting")).toBe("Handwritten page");
   });
 });
 

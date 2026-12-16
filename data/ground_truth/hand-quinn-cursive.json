@@ -1,0 +1,33 @@
+{
+  "case_id": "hand-quinn-cursive",
+  "synthetic": true,
+  "medications": [
+    {
+      "medication_name": "sertraline",
+      "dose": "50 mg",
+      "frequency": "once daily",
+      "start_date": "2025-05-06",
+      "prescriber": "Dr. Nora Quinn",
+      "source_page": 1,
+      "source_kind": "handwritten"
+    },
+    {
+      "medication_name": "gabapentin",
+      "dose": "300 mg",
+      "frequency": "three times daily",
+      "start_date": "2024-11-12",
+      "prescriber": "Dr. Nora Quinn",
+      "source_page": 1,
+      "source_kind": "handwritten"
+    },
+    {
+      "medication_name": "warfarin",
+      "dose": "5 mg",
+      "frequency": "once daily",
+      "start_date": "2023-09-09",
+      "prescriber": "Dr. Nora Quinn",
+      "source_page": 1,
+      "source_kind": "handwritten"
+    }
+  ]
+}

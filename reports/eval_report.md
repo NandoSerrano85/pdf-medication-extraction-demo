@@ -2,7 +2,7 @@
 
 Synthetic fictional charts only. Scores are for this demo's extractor, not a clinical validation.
 
-Generated 2026-12-13T23:47:26+00:00. Cases: 5.
+Generated 2026-12-16T04:05:08+00:00. Cases: 5.
 
 Matching is exact on normalized values. US month/day order is assumed for numeric dates.
 A field with no value on either side is ignored. A mismatch counts as both a false positive and a false negative.
@@ -72,10 +72,33 @@ Field page accuracy (true-positive values): 1.000.
 | case-vega-copd | 5 | 5 | 1.000 | 1.000 | 1.000 | 1.000 |
 | case-adler-thyroid | 4 | 4 | 1.000 | 1.000 | 1.000 | 1.000 |
 | case-singh-scan | 6 | 6 | 1.000 | 1.000 | 1.000 | 1.000 |
+| hand-reyes-note | 3 | 3 | 1.000 | 0.889 | 0.000 | 1.000 |
+| hand-brandt-rx | 2 | 2 | 1.000 | 0.941 | 0.500 | 1.000 |
+| hand-quinn-cursive | 3 | 3 | 0.667 | 0.435 | 0.000 | 1.000 |
 | holdout-okafor-mixed | 5 | 2 | 0.571 | 0.452 | 0.000 | 1.000 |
 | messy-ruiz-table | 5 | 5 | 1.000 | 1.000 | 1.000 | 1.000 |
 | messy-park-sig | 4 | 4 | 1.000 | 1.000 | 1.000 | 1.000 |
 | messy-ito-discharge | 4 | 4 | 1.000 | 1.000 | 1.000 | 1.000 |
+
+## Set: handwritten (3 cases)
+
+Scored apart from the numbers above. The Overall, Typed and Scanned sections cover the core set only.
+
+| Field | TP | FP | FN | Precision | Recall | F1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| medication_name | 7 | 1 | 1 | 0.875 | 0.875 | 0.875 |
+| dose | 7 | 1 | 1 | 0.875 | 0.875 | 0.875 |
+| frequency | 6 | 1 | 2 | 0.857 | 0.750 | 0.800 |
+| start_date | 3 | 0 | 4 | 1.000 | 0.429 | 0.600 |
+| prescriber | 2 | 0 | 6 | 1.000 | 0.250 | 0.400 |
+| fields micro | 25 | 3 | 14 | 0.893 | 0.641 | 0.746 |
+| medication (name) | 7 | 1 | 1 | 0.875 | 0.875 | 0.875 |
+
+Exact match (all fields and page): 0.125 (1/8).
+
+Page citation accuracy (aligned medications): 1.000.
+
+Field page accuracy (true-positive values): 1.000.
 
 ## Set: holdout (1 cases)
 
@@ -122,6 +145,26 @@ Field page accuracy (true-positive values): 1.000.
 ### case-hale-htn
 
 - missing_medication `chlorthalidone` medication_name (typed): expected `chlorthalidone` actual ``
+
+### hand-reyes-note
+
+- missing_field `metformin` prescriber (handwritten): expected `Dr. Elena Park` actual ``
+- missing_field `lisinopril` prescriber (handwritten): expected `Dr. Elena Park` actual ``
+- missing_field `atorvastatin` prescriber (handwritten): expected `Dr. Elena Park` actual ``
+
+### hand-brandt-rx
+
+- missing_field `amlodipine` start_date (handwritten): expected `2025-02-03` actual ``
+
+### hand-quinn-cursive
+
+- missing_field `sertraline` start_date (handwritten): expected `2025-05-06` actual ``
+- missing_field `sertraline` prescriber (handwritten): expected `Dr. Nora Quinn` actual ``
+- missing_field `gabapentin` frequency (handwritten): expected `three times daily` actual ``
+- missing_field `gabapentin` start_date (handwritten): expected `2024-11-12` actual ``
+- missing_field `gabapentin` prescriber (handwritten): expected `Dr. Nora Quinn` actual ``
+- missing_medication `warfarin` medication_name (handwritten): expected `warfarin` actual ``
+- extra_medication `wanfakin` medication_name (handwritten): expected `` actual `wanfakin`
 
 ### holdout-okafor-mixed
 
