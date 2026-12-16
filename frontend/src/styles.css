@@ -477,6 +477,26 @@ button:focus-visible, input:focus-visible {
 .reviewer { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
 .reviewer .btn, .reviewer .pill { align-self: center; white-space: nowrap; }
 
+/* Insurance and pharmacy screen: one card per recipient. */
+.handoff-note { margin: 0 0 10px; font-size: 0.84rem; }
+.packet { border-top: 4px solid var(--mint); }
+.packet.pharmacy { border-top-color: var(--peach); }
+.packet h4 { margin: 14px 0 4px; font-size: 0.86rem; }
+.packet .held { background: var(--amber-soft); border-radius: 10px; padding: 2px 10px 8px; margin-top: 10px; }
+.packet .held li strong, .packet .held li span { display: block; font-size: 0.86rem; }
+.packet .held .page-chip { text-transform: capitalize; }
+.send-list li { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.send-list li.selected { background: #fbf1ee; }
+.send-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
+.send-head strong { text-transform: capitalize; }
+.send-list dl { margin: 4px 0 0; display: grid; gap: 2px; font-size: 0.86rem; }
+.send-list dl div { display: grid; grid-template-columns: 96px 1fr; gap: 8px; }
+.send-list dt { color: var(--muted); font-size: 0.78rem; }
+.send-list dd { margin: 0; overflow-wrap: anywhere; }
+.packet .actions { margin-top: 12px; }
+a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+.screens { flex-wrap: wrap; }
+
 /* Phone rules for the sign-in, adjuster and rules blocks. Kept last so they
    win over the desktop rules above. */
 @media (max-width: 640px) {

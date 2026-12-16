@@ -100,6 +100,49 @@ export interface Fact {
   source_text: string;
 }
 
+export interface HandoffItem {
+  medication_id: string;
+  values: Partial<Record<FieldKey, string | null>>;
+  page: number | null;
+}
+
+export interface HandoffHeld {
+  medication_id: string;
+  medication_name: string;
+  reasons: string[];
+  page: number | null;
+}
+
+// What goes to one recipient (the insurance or the pharmacy) for a case.
+export interface HandoffPacket {
+  id: "insurance" | "pharmacy";
+  label: string;
+  purpose: string;
+  fields: { key: FieldKey; label: string }[];
+  cites_page: boolean;
+  left_out: string[];
+  facts: Fact[];
+  missing_facts: string[];
+  ready: HandoffItem[];
+  held: HandoffHeld[];
+  removed: string[];
+  flags: {
+    id: string;
+    rule_id: string;
+    rule_title: string;
+    severity: "high" | "medium" | "low";
+    message: string;
+    unreviewed: boolean;
+  }[];
+  complete: boolean;
+}
+
+export interface Handoff {
+  case_id: string;
+  note: string;
+  recipients: HandoffPacket[];
+}
+
 export interface Route {
   status: "new" | "clinical_review" | "ready";
   label: string;
@@ -149,6 +192,7 @@ export interface CaseDetail {
   audit: AuditEvent[];
   findings: RuleFindings;
   facts: Fact[];
+  handoff: Handoff;
   route: Route;
   extraction: Extraction;
 }

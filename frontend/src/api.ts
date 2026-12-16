@@ -57,6 +57,10 @@ export function pageImageUrl(caseId: string, page: number, stamp: string): strin
   return `/api/cases/${caseId}/pages/${page}.png?v=${encodeURIComponent(stamp)}`;
 }
 
+export function handoffCsvUrl(caseId: string, recipient: string): string {
+  return `/api/cases/${caseId}/handoff/${recipient}.csv`;
+}
+
 export async function locate(caseId: string, page: number, query: string): Promise<Rect[]> {
   const params = new URLSearchParams({ page: String(page), q: query });
   const body = await read<{ rects: Rect[] }>(
