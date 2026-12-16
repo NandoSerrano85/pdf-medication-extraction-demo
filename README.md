@@ -211,9 +211,9 @@ The table covers the five core packets. Offline runs do not call an API and noth
 
 A live run replaces the character estimate with the provider's token counts and prices the model that actually ran.
 
-## Two screens
+## Three screens
 
-There is one screen for the adjuster and one for the nurse or physician reviewer. The screen follows the role at sign-in, and the tabs in the header switch between them. What a role may change is enforced by the server, so an adjuster who opens the clinical screen still cannot edit a value.
+There is one screen for the adjuster, one for the nurse or physician reviewer, and one that splits a case into what goes to the insurance and what goes to the pharmacy. The screen follows the role at sign-in, and the tabs in the header switch between them. What a role may change is enforced by the server, so an adjuster who opens the clinical screen still cannot edit a value.
 
 ### Adjuster screen
 
@@ -228,6 +228,26 @@ The adjuster screen is the evidence in one column, read-only:
 - **Route this case**: send it to clinical review with a note, or mark the evidence ready. The server refuses "ready" while any value still waits for review. Routing is written to the audit log.
 
 Routing is not a decision. Nothing in this tool approves or denies a request.
+
+### Insurance and pharmacy screen
+
+![Insurance and pharmacy screen: two lists for one case, each with what is ready to send and what is held back](docs/review-handoff.png)
+
+A case usually goes to two places that need different things. The **Insurance and pharmacy** tab shows both lists side by side for the open case, so nobody has to pick the right fields out by hand.
+
+| | Insurance | Pharmacy |
+|---|---|---|
+| Used for | A claim or prior authorization | Filling the order |
+| Request details | Patient, record number, date of birth, diagnosis, requesting provider, request date | Patient and date of birth |
+| For each medication | Name, dose, frequency, start date, prescriber, and the source page | Name, dose, frequency, prescriber |
+| Rule flags | All of them | Dose limits, duplicates and interactions. Coverage rules such as step therapy are left out |
+
+- **Nothing half-checked goes out.** A medication is ready for a recipient only when every value that recipient needs is settled. Otherwise it is listed under **Held back until checked** with the reason, and one click shows it on the page. A missing start date holds a medication back from the insurance but not from the pharmacy, which does not get start dates.
+- **It follows the review.** The lists are built from the working copy of the case, so a reviewer's correction moves a medication from held back to ready at once. A start date a reviewer marked as not in the document goes to the insurance blank. A name, dose, frequency or prescriber that is missing keeps the medication held back. A medication marked wrong is sent to nobody.
+- **Download or copy.** Each list has a CSV download with only that recipient's columns (`GET /api/cases/{case_id}/handoff/insurance.csv` or `pharmacy.csv`) and a **Copy as text** button. Both contain only the ready medications. A download is written to the access log with the user and the recipient. Cells that start like a spreadsheet formula are defused.
+- **Nothing is transmitted.** The tool does not connect to a payer or a pharmacy. The same data is in `handoff` on `GET /api/cases/{case_id}`.
+
+Which field goes to whom is set in one table, `RECIPIENTS` in `src/medextract/handoff.py`. It is this demo's reading of the two workflows, not a payer's or a pharmacy's specification.
 
 ### Clinical reviewer screen
 
@@ -283,7 +303,7 @@ Every API route except `/api/health` and `/api/login` needs a session.
 - **Sessions** are a signed cookie that expires after 8 hours. It is HttpOnly and SameSite=Strict. Set `MEDEXTRACT_SECRET` to keep sessions across a restart, and `MEDEXTRACT_COOKIE_SECURE=1` when serving over HTTPS. Removing an account from the file ends its session on the next request.
 - **Roles** are checked on the server. An adjuster or admin who posts a correction gets a 403, and the screen hides the edit buttons for them. Only an adjuster can route a case.
 - **Failed sign-ins**: five in five minutes locks that username until the window passes. A wrong password and an unknown username return the same answer.
-- **Access log**: `data/review/access.jsonl` records every sign-in, failed sign-in, refusal, case opened, and page image served, with the user, role, and time. Page images are sent with `Cache-Control: no-store`, so each look at a page is a request and a log line. The `admin` role reads the log on screen or from `GET /api/access-log`.
+- **Access log**: `data/review/access.jsonl` records every sign-in, failed sign-in, refusal, case opened, page image served, and insurance or pharmacy download, with the user, role, and time. Page images are sent with `Cache-Control: no-store`, so each look at a page is a request and a log line. The `admin` role reads the log on screen or from `GET /api/access-log`.
 
 This is access control for a demo. The limitations section lists what it leaves out.
 
@@ -306,7 +326,7 @@ make typecheck # tsc
 npm --prefix frontend test
 ```
 
-`tests/test_clinical_rules.py` covers each rule type, the page evidence on every finding, and the three flags above. `tests/test_inbox_and_layouts.py` covers the folder drop, the new layout rules, and the separately scored sets. `tests/test_adjuster.py` covers the request details, routing, and who may route. `tests/test_auth.py` covers sign-in, lockout, session expiry and tampering, what each role is refused, and the access log. `tests/test_hardening.py` covers concurrent saves and reads, oversized and out-of-range input, a damaged audit line, and a cut-off or refused model reply. The live providers are tested with stubbed clients. No test calls a real API.
+`tests/test_clinical_rules.py` covers each rule type, the page evidence on every finding, and the three flags above. `tests/test_inbox_and_layouts.py` covers the folder drop, the new layout rules, and the separately scored sets. `tests/test_adjuster.py` covers the request details, routing, and who may route. `tests/test_handoff.py` covers which fields each recipient gets, what is held back and why, the two downloads, and the access log line for a download. `tests/test_auth.py` covers sign-in, lockout, session expiry and tampering, what each role is refused, and the access log. `tests/test_hardening.py` covers concurrent saves and reads, oversized and out-of-range input, a damaged audit line, and a cut-off or refused model reply. The live providers are tested with stubbed clients. No test calls a real API.
 
 GitHub Actions (`.github/workflows/ci.yml`) installs Tesseract, runs ruff and pytest, runs the offline extract and eval, then typechecks and tests the frontend.
 
@@ -326,6 +346,7 @@ Regenerating changes pixels, so OCR of the scans can move. Re-read the eval repo
 - **Not a HIPAA product.** It has sign-in, three roles, an edit audit log, and a view log, and that is all. The committed accounts use the passwords printed above. There is no multi-factor sign-in, no password policy, no account management screen, and no business associate agreement. Nothing is encrypted at rest: PDFs, extractions, and both logs are plain files, and the logs are append-only by convention, not tamper-evident. Transport encryption is whatever you put in front of the server.
 - **One local server process.** Saves are serialized by a lock inside the process. With more than one worker process, two reviewers' saves can overwrite each other. `docker compose up` publishes port 8000 on every network interface of the host over plain HTTP, with the published demo passwords, so keep it on a network you trust. The failed sign-in lock is also held in one process.
 - **The medication rules are a demonstration.** Five rules with simplified limits, not a formulary or a utilization-review policy. They miss anything the extractor missed.
+- **The insurance and pharmacy split is a demonstration.** The field lists are a reasonable reading of a prior authorization and a prescription fill, not any payer's form or an e-prescribing standard such as NCPDP SCRIPT. The extractor does not read quantity, refills, route or NDC, so the pharmacy list is not a complete prescription. Nothing is sent anywhere.
 - **Not for clinical use.** A miss or a wrong dose is possible. The chlorthalidone line is missed on purpose by the rules, because the dose is spelled out. A medication that is never extracted does not appear on the review screen. The eval is how you see those misses.
 - **The offline parser does not generalize.** It scored 2 of 5 medications, none exact, on the one packet it was never tuned on, and it accepted a wrong prescriber there without flagging it. Expect similar on your own PDFs until a rule is written for their layout.
 - **The committed scores are the offline parser plus Tesseract**, not a live Claude or OpenAI run. A live model can do better or worse. This repo does not claim a clinical accuracy number.

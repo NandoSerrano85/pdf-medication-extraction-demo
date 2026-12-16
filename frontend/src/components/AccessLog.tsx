@@ -20,6 +20,8 @@ export function describeAccess(entry: AccessEntry): string {
       return `${who} opened${where}`;
     case "view_page":
       return `${who} viewed${where} page ${entry.page}`;
+    case "export":
+      return `${who} downloaded the ${entry.detail || "hand-off"} list for${where}`;
     default:
       return `${who} ${entry.action}${where}`;
   }

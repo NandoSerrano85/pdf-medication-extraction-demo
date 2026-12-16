@@ -12,6 +12,7 @@ import {
 } from "./api";
 import { AccessLog } from "./components/AccessLog";
 import { AdjusterColumn } from "./components/AdjusterColumn";
+import { HandoffColumn } from "./components/HandoffColumn";
 import { Login } from "./components/Login";
 import { PageView } from "./components/PageView";
 import { ReviewColumn } from "./components/ReviewColumn";
@@ -43,7 +44,7 @@ export function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   // Which screen is showing. It follows the role at sign-in and can be
   // switched. What a role may change is enforced by the server either way.
-  const [screen, setScreen] = useState<"adjuster" | "clinical">("clinical");
+  const [screen, setScreen] = useState<"adjuster" | "clinical" | "handoff">("clinical");
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedField, setSelectedField] = useState<FieldKey | null>(null);
@@ -311,6 +312,15 @@ export function App() {
             >
               Clinical reviewer
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={screen === "handoff"}
+              className={screen === "handoff" ? "active" : ""}
+              onClick={() => setScreen("handoff")}
+            >
+              Insurance and pharmacy
+            </button>
           </div>
           <div className="reviewer">
             Signed in as
@@ -383,6 +393,8 @@ export function App() {
           onEvidence={focusEvidence}
           onRoute={route}
         />
+      ) : detail && screen === "handoff" ? (
+        <HandoffColumn detail={detail} selectedId={selectedId} onFocus={focus} />
       ) : detail ? (
         <ReviewColumn
           // Keyed on the packet that is loaded, not the one being fetched, so

@@ -33,6 +33,7 @@ from medextract.auth import (
 )
 from medextract.clinical import evaluate_rules, load_rules
 from medextract.facts import case_facts
+from medextract.handoff import RECIPIENTS, build_handoff, handoff_csv
 from medextract.models import FIELDS, FieldName
 from medextract.paths import inbox_dir, output_dir, repo_root, review_dir, samples_dir
 from medextract.pdftext import match_word_boxes, render_page_png, text_search_rects
@@ -252,6 +253,7 @@ def create_app(
             "audit": _audit_payload(case_id, app.state.reviews),
             "findings": evaluate_rules(extraction),
             "facts": case_facts(extraction),
+            "handoff": build_handoff(extraction),
             "route": read_route(case_id, reviews=app.state.reviews),
             "extraction": extraction.model_dump(mode="json"),
         }
@@ -357,6 +359,7 @@ def create_app(
             "event": event.model_dump(mode="json"),
             "findings": evaluate_rules(extraction),
             "facts": case_facts(extraction),
+            "handoff": build_handoff(extraction),
             "route": read_route(case_id, reviews=app.state.reviews),
             "extraction": extraction.model_dump(mode="json"),
         }
@@ -381,6 +384,7 @@ def create_app(
             "audit": _audit_payload(case_id, app.state.reviews),
             "findings": evaluate_rules(extraction),
             "facts": case_facts(extraction),
+            "handoff": build_handoff(extraction),
             "route": read_route(case_id, reviews=app.state.reviews),
             "extraction": extraction.model_dump(mode="json"),
         }
@@ -419,9 +423,39 @@ def create_app(
             "audit": _audit_payload(case_id, app.state.reviews),
             "findings": evaluate_rules(extraction),
             "facts": case_facts(extraction),
+            "handoff": build_handoff(extraction),
             "route": read_route(case_id, reviews=app.state.reviews),
             "extraction": extraction.model_dump(mode="json"),
         }
+
+    @app.get("/api/cases/{case_id}/handoff/{recipient}.csv")
+    def handoff_download(case_id: str, recipient: str, user: User = can_view) -> Response:
+        _check_id(case_id)
+        if recipient not in RECIPIENTS:
+            raise HTTPException(status_code=404, detail="Unknown recipient")
+        try:
+            extraction, _stale = load_for_review(
+                case_id, outputs=app.state.outputs, reviews=app.state.reviews
+            )
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        # A download leaves the screen, so it is logged like a page view.
+        log_access(
+            app.state.reviews,
+            action="export",
+            username=user.username,
+            role=user.role,
+            case_id=case_id,
+            detail=recipient,
+        )
+        return Response(
+            content=handoff_csv(extraction, recipient),
+            media_type="text/csv; charset=utf-8",
+            headers={
+                "Content-Disposition": f'attachment; filename="{case_id}-{recipient}.csv"',
+                "Cache-Control": "private, no-store",
+            },
+        )
 
     dist = (root or repo_root()) / "frontend" / "dist"
     if dist.is_dir():
