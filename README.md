@@ -242,16 +242,16 @@ A case usually goes to two places that need different things. The **Insurance an
 | For each medication | Name, dose, frequency, start date, prescriber, and the source page | Name, dose, frequency, prescriber |
 | Rule flags | All of them | Dose limits, duplicates and interactions. Coverage rules such as step therapy are left out |
 
-- **Nothing half-checked goes out.** A medication is ready for a recipient only when every value that recipient needs is settled. Otherwise it is listed under **Held back until checked** with the reason, and one click shows it on the page. A missing start date holds a medication back from the insurance but not from the pharmacy, which does not get start dates.
+- **Nothing half-checked goes out.** A medication is ready for a recipient only when every value that recipient needs is settled. Otherwise it is listed under **Held back until checked** with the reason. One click shows it on the page, and **Check it now** opens the Clinical reviewer screen on the exact value that is holding it back. A missing start date holds a medication back from the insurance but not from the pharmacy, which does not get start dates.
 - **It follows the review.** The lists are built from the working copy of the case, so a reviewer's correction moves a medication from held back to ready at once. A start date a reviewer marked as not in the document goes to the insurance blank. A name, dose, frequency or prescriber that is missing keeps the medication held back. A medication marked wrong is sent to nobody.
-- **Download or copy.** Each list has a CSV download with only that recipient's columns (`GET /api/cases/{case_id}/handoff/insurance.csv` or `pharmacy.csv`) and a **Copy as text** button. Both contain only the ready medications. A download is written to the access log with the user and the recipient. Cells that start like a spreadsheet formula are defused.
+- **Download or copy.** Each list has a CSV download with only that recipient's columns (`GET /api/cases/{case_id}/handoff/insurance.csv` or `pharmacy.csv`) and a **Copy as text** button. Both contain only the ready medications. A download and a copy are each written to the access log with the user and the recipient, and a line under the buttons keeps saying what was taken and when ("Copied 3 medications for the pharmacy at 2:14 PM. 1 held back, not included."). Cells that start like a spreadsheet formula are defused.
 - **Nothing is transmitted.** The tool does not connect to a payer or a pharmacy. The same data is in `handoff` on `GET /api/cases/{case_id}`.
 
 Which field goes to whom is set in one table, `RECIPIENTS` in `src/medextract/handoff.py`. It is this demo's reading of the two workflows, not a payer's or a pharmacy's specification.
 
 ### Clinical reviewer screen
 
-The UI is a Vite + React + TypeScript frontend and a FastAPI backend. The page image sits next to the extracted fields. A citation scrolls the page into view and draws a highlight. On a typed page the highlight comes from the PDF text layer. On a scanned page it comes from the word boxes saved at extract time.
+The UI is a Vite + React + TypeScript frontend and a FastAPI backend. The page image sits next to the extracted fields. A citation draws a highlight and scrolls the highlighted words themselves into the middle of the window. **Zoom in**, **Zoom out** and **Fit width** enlarge the page for small print on a scan, and the highlight stays on the words. On a typed page the highlight comes from the PDF text layer. On a scanned page it comes from the word boxes saved at extract time.
 
 Decisions are stored in `data/review/` (gitignored) and appended to an audit log, shown as the change history: reviewer, time, medication, field, old value, new value. The original `extraction.json` is not overwritten. The reviewer name is the signed-in account. A request cannot supply a different one.
 
@@ -284,14 +284,15 @@ How it is laid out:
 - **A packet is finished** when every value has been confirmed, changed, or marked wrong. `GET /api/cases` reports the count still waiting as `unconfirmed`.
 - **Undo** puts a value back to what the extractor produced, flag included. It is a decision action (`undo`) on the same endpoint as the others, and it is written to the change history.
 - **Start over** asks before it erases the corrections on a packet. The history is kept.
-- **Plain words.** A medication shows **Needs your attention**, **No issues found**, or **Confirmed**. Dates read as "Aug 14, 2019" and can be typed in any common format. The history reads as sentences in the reviewer's local time.
+- **Plain words.** A medication shows **Needs your attention**, **No issues found**, or **Confirmed**. Dates read as "Aug 14, 2019" and can be typed in any common format. While you type a correction, the line under the box says what it will be saved as ("Will be saved as Mar 4, 2024"), so a date typed as 3/4/2024 cannot be read the other way round by surprise. The preview comes from the same function the save uses (`GET /api/normalize`). The history reads as sentences in the reviewer's local time.
+- **Look-alike drug names.** Names on the FDA and ISMP tall man lists are shown in mixed case on every screen and in copied text, for example predniSONE and prednisoLONE, or hydrALAZINE and hydrOXYzine. The list is in `frontend/src/lib/tallMan.ts`, copied from the two published lists. Stored values and the CSV keep the plain lowercase name.
 - **Cost is out of the way.** The estimated processing cost sits in a closed panel under the medications. Open it for the model and token counts.
 
 ![Melatonin listed first and flagged for a missing date and prescriber, after a dose correction](docs/review-audit.png)
 
 On a phone or tablet the layout is one column. The packet list becomes a strip you swipe sideways, buttons grow to finger size, and each value's label sits above it. Tapping a value scrolls up to the page, and **Back to the medications** returns you to where you were. Typing a correction keeps the box on screen. Nothing scrolls sideways down to a 320px-wide screen.
 
-The colors come from a six-color palette: rosewood `#A36361`, dusty rose `#D3A29D`, peach `#E8B298`, sand `#EECC8C`, mint `#BDD1C5` and sage `#9EABA2`. Rosewood carries every action, because it is the only one dark enough for white text. Sage is the packet list, sand marks what needs attention, and mint marks what is confirmed. Text uses darker shades of the same hues, each at 4.5:1 contrast or better. A clearer red is kept for errors and "Marked wrong" so they are not mistaken for a normal button.
+The colors come from a six-color palette: rosewood `#A36361`, dusty rose `#D3A29D`, peach `#E8B298`, sand `#EECC8C`, mint `#BDD1C5` and sage `#9EABA2`. Rosewood carries every action, because it is the only one dark enough for white text. Sage is the packet list, sand marks what needs attention, and mint marks what is confirmed. Text uses darker shades of the same hues, each at 4.5:1 contrast or better. A clearer red is kept for errors and "Marked wrong" so they are not mistaken for a normal button. Each color has one job: sand, mint and the clear red only ever mean a status, and no text is smaller than 14px. The rules, the sources behind them, and what was checked are in [docs/DESIGN_GUIDELINES.md](docs/DESIGN_GUIDELINES.md).
 
 ![Narrow layout with the cited page in view](docs/review-mobile.png)
 
@@ -303,7 +304,7 @@ Every API route except `/api/health` and `/api/login` needs a session.
 - **Sessions** are a signed cookie that expires after 8 hours. It is HttpOnly and SameSite=Strict. Set `MEDEXTRACT_SECRET` to keep sessions across a restart, and `MEDEXTRACT_COOKIE_SECURE=1` when serving over HTTPS. Removing an account from the file ends its session on the next request.
 - **Roles** are checked on the server. An adjuster or admin who posts a correction gets a 403, and the screen hides the edit buttons for them. Only an adjuster can route a case.
 - **Failed sign-ins**: five in five minutes locks that username until the window passes. A wrong password and an unknown username return the same answer.
-- **Access log**: `data/review/access.jsonl` records every sign-in, failed sign-in, refusal, case opened, page image served, and insurance or pharmacy download, with the user, role, and time. Page images are sent with `Cache-Control: no-store`, so each look at a page is a request and a log line. The `admin` role reads the log on screen or from `GET /api/access-log`.
+- **Access log**: `data/review/access.jsonl` records every sign-in, failed sign-in, refusal, case opened, page image served, and insurance or pharmacy download or copy, with the user, role, and time. Page images are sent with `Cache-Control: no-store`, so each look at a page is a request and a log line. The `admin` role reads the log on screen or from `GET /api/access-log`.
 
 This is access control for a demo. The limitations section lists what it leaves out.
 
@@ -326,7 +327,7 @@ make typecheck # tsc
 npm --prefix frontend test
 ```
 
-`tests/test_clinical_rules.py` covers each rule type, the page evidence on every finding, and the three flags above. `tests/test_inbox_and_layouts.py` covers the folder drop, the new layout rules, and the separately scored sets. `tests/test_adjuster.py` covers the request details, routing, and who may route. `tests/test_handoff.py` covers which fields each recipient gets, what is held back and why, the two downloads, and the access log line for a download. `tests/test_auth.py` covers sign-in, lockout, session expiry and tampering, what each role is refused, and the access log. `tests/test_hardening.py` covers concurrent saves and reads, oversized and out-of-range input, a damaged audit line, and a cut-off or refused model reply. The live providers are tested with stubbed clients. No test calls a real API.
+`tests/test_clinical_rules.py` covers each rule type, the page evidence on every finding, and the three flags above. `tests/test_inbox_and_layouts.py` covers the folder drop, the new layout rules, and the separately scored sets. `tests/test_adjuster.py` covers the request details, routing, and who may route. `tests/test_handoff.py` covers which fields each recipient gets, what is held back and why, the two downloads, the access log line for a download or a copy, and that the saved-as preview matches what a save stores. `tests/test_auth.py` covers sign-in, lockout, session expiry and tampering, what each role is refused, and the access log. `tests/test_hardening.py` covers concurrent saves and reads, oversized and out-of-range input, a damaged audit line, and a cut-off or refused model reply. The live providers are tested with stubbed clients. No test calls a real API.
 
 GitHub Actions (`.github/workflows/ci.yml`) installs Tesseract, runs ruff and pytest, runs the offline extract and eval, then typechecks and tests the frontend.
 
