@@ -231,7 +231,7 @@ Routing is not a decision. Nothing in this tool approves or denies a request.
 
 ### Insurance and pharmacy screen
 
-![Insurance and pharmacy screen: two lists for one case, each with what is ready to send and what is held back](docs/review-handoff.png)
+![Insurance and pharmacy screen: the insurance list after a copy, with the note saying what was copied and when, and the pharmacy list with a held-back medication and its Check it now button](docs/review-handoff.png)
 
 A case usually goes to two places that need different things. The **Insurance and pharmacy** tab shows both lists side by side for the open case, so nobody has to pick the right fields out by hand.
 
@@ -252,6 +252,8 @@ Which field goes to whom is set in one table, `RECIPIENTS` in `src/medextract/ha
 ### Clinical reviewer screen
 
 The UI is a Vite + React + TypeScript frontend and a FastAPI backend. The page image sits next to the extracted fields. A citation draws a highlight and scrolls the highlighted words themselves into the middle of the window. **Zoom in**, **Zoom out** and **Fit width** enlarge the page for small print on a scan, and the highlight stays on the words. On a typed page the highlight comes from the PDF text layer. On a scanned page it comes from the word boxes saved at extract time.
+
+![A scanned medication list zoomed in, with the warfarin line still highlighted word by word](docs/review-zoom.png)
 
 Decisions are stored in `data/review/` (gitignored) and appended to an audit log, shown as the change history: reviewer, time, medication, field, old value, new value. The original `extraction.json` is not overwritten. The reviewer name is the signed-in account. A request cannot supply a different one.
 
@@ -287,6 +289,8 @@ How it is laid out:
 - **Plain words.** A medication shows **Needs your attention**, **No issues found**, or **Confirmed**. Dates read as "Aug 14, 2019" and can be typed in any common format. While you type a correction, the line under the box says what it will be saved as ("Will be saved as Mar 4, 2024"), so a date typed as 3/4/2024 cannot be read the other way round by surprise. The preview comes from the same function the save uses (`GET /api/normalize`). The history reads as sentences in the reviewer's local time.
 - **Look-alike drug names.** Names on the FDA and ISMP tall man lists are shown in mixed case on every screen and in copied text, for example predniSONE and prednisoLONE, or hydrALAZINE and hydrOXYzine. The list is in `frontend/src/lib/tallMan.ts`, copied from the two published lists. Stored values and the CSV keep the plain lowercase name.
 - **Cost is out of the way.** The estimated processing cost sits in a closed panel under the medications. Open it for the model and token counts.
+
+![Typing a start date as 3/4/2024, with the line under the box saying it will be saved as Mar 4, 2024](docs/review-preview.png)
 
 ![Melatonin listed first and flagged for a missing date and prescriber, after a dose correction](docs/review-audit.png)
 

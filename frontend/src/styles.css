@@ -195,11 +195,14 @@ button:focus-visible, input:focus-visible {
   background: #fff;
 }
 .sheet.cited { box-shadow: 0 0 0 3px var(--accent), var(--shadow); }
+/* The frame is drawn outside the box, so it never sits on top of the words.
+   On a scanned page each word has its own small box, and a border inside it
+   would cover most of the word. */
 .hl {
   position: absolute;
-  background: rgba(232, 178, 152, 0.4);
-  border: 2px solid var(--accent);
-  border-radius: 2px;
+  background: rgba(232, 178, 152, 0.35);
+  box-shadow: 0 0 0 2px var(--accent);
+  border-radius: 1px;
   pointer-events: none;
 }
 .snippet {
@@ -305,6 +308,7 @@ button:focus-visible, input:focus-visible {
   border-radius: 999px;
   padding: 3px 10px;
   font-size: 0.875rem;
+  white-space: nowrap;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -401,7 +405,8 @@ button:focus-visible, input:focus-visible {
 .finding.met { border-left-color: var(--good); }
 .finding p { margin: 2px 0 6px; font-size: 0.9rem; }
 .finding-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
-.finding-head strong { font-size: 0.9rem; }
+/* A long title wraps inside its own space, so the rule number stays on the first line. */
+.finding-head strong { font-size: 0.9rem; flex: 1 1 0; min-width: 8rem; }
 .rule-id { color: var(--muted); font-size: 0.875rem; margin-left: auto; }
 .rule-book { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 8px; font-size: 0.875rem; }
 .rule-book strong, .rule-book span { display: block; }
@@ -464,6 +469,7 @@ button:focus-visible, input:focus-visible {
 .med-table td { border-top: 1px solid var(--line); padding: 6px 6px 6px 0; vertical-align: top; }
 .med-table td span { display: block; color: var(--muted); font-size: 0.875rem; }
 .med-table td span.pill { display: inline-block; margin-top: 3px; }
+.med-table td:nth-child(3) { white-space: nowrap; }
 .med-table tr.selected td { background: #fbf1ee; }
 .adjuster textarea {
   width: 100%;
