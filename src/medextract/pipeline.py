@@ -7,10 +7,14 @@ import json
 import re
 import shutil
 from datetime import UTC, datetime
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 import jsonschema
+import jsonschema.exceptions
+import jsonschema.protocols
+import jsonschema.validators
 
 from medextract import DISCLAIMER
 from medextract.clinical import evaluate_rules
@@ -176,8 +180,23 @@ def validate_against_schema(extraction: Extraction) -> None:
     schema_file = schema_path()
     if not schema_file.is_file():
         raise FileNotFoundError(f"Missing JSON schema at {schema_file}")
-    schema = json.loads(schema_file.read_text(encoding="utf-8"))
-    jsonschema.validate(extraction.model_dump(mode="json"), schema)
+    validator = _schema_validator(str(schema_file), schema_file.stat().st_mtime)
+    error = jsonschema.exceptions.best_match(
+        validator.iter_errors(extraction.model_dump(mode="json"))
+    )
+    if error is not None:
+        raise error
+
+
+@lru_cache(maxsize=4)
+def _schema_validator(path: str, mtime: float) -> jsonschema.protocols.Validator:
+    """The schema, read and checked once per file version, not once per case."""
+
+    del mtime
+    schema = json.loads(Path(path).read_text(encoding="utf-8"))
+    validator_class = jsonschema.validators.validator_for(schema)
+    validator_class.check_schema(schema)
+    return validator_class(schema)
 
 
 def load_manifest() -> list[dict[str, Any]]:

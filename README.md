@@ -59,6 +59,8 @@ Offline mode is the default. It is a deterministic rules parser over the page te
 
 Word boxes for scanned pages are computed during extraction and stored in `outputs/<case>/ocr_boxes.json`, for cases that have a scanned page. The review API reads that file when you click a citation. It does not run Tesseract on the request.
 
+Each scanned page goes through Tesseract once, and that one run gives both the page text and the word boxes. Up to four scanned pages are read at the same time. Set `MEDEXTRACT_OCR_WORKERS` to change that number, or to `1` to read one page at a time.
+
 ## Quickstart
 
 You need Python 3.12 (3.11 or newer can work), [Tesseract](https://github.com/tesseract-ocr/tesseract), and Node 22 if you want the review screen. The sample PDFs are already in the repo.
@@ -294,7 +296,23 @@ This is access control for a demo. The limitations section lists what it leaves 
 - Edit values and highlight queries are capped at 500 characters. Longer input gets a 422. A page outside the document gets a 404.
 - A failed save shows a message in the review column. A save that returns after you switched cases is ignored.
 
+- The audit log and the access log are read from the end, so opening a case or the access log costs about the same however long the logs get.
+
 With 48 signed-in clients at once mixing page renders, highlight lookups, saves, and reads, 3,024 requests returned no errors at about 190 requests per second, and each view was written to the access log. That is one run on one development container, not a capacity figure.
+
+### Where the time goes
+
+Measured on a 4-core development container with Tesseract 5.3, offline extractor, all nine committed packets:
+
+| Step | Time |
+| --- | --- |
+| Typed packet, 2 to 4 pages | 5 to 25 ms |
+| Scanned page | about 0.7 s for one page, about 0.25 s a page when several are read together |
+| All nine packets (4 scanned pages) | about 1.6 s |
+| A review API request (case list, case, highlight, save) | 3 to 7 ms |
+| First render of a page image, then cached | about 90 ms, then 3 ms |
+
+Reading scanned pages is nearly all of the extraction time, and that work happens inside Tesseract and MuPDF, which are compiled C and C++. The Python around them is a few milliseconds a packet. These are single runs on one machine, not a capacity figure.
 
 ## Tests and CI
 
@@ -306,7 +324,7 @@ make typecheck # tsc
 npm --prefix frontend test
 ```
 
-`tests/test_clinical_rules.py` covers each rule type, the page evidence on every finding, and the three flags above. `tests/test_inbox_and_layouts.py` covers the folder drop, the new layout rules, and the separately scored sets. `tests/test_adjuster.py` covers the request details, routing, and who may route. `tests/test_auth.py` covers sign-in, lockout, session expiry and tampering, what each role is refused, and the access log. `tests/test_hardening.py` covers concurrent saves and reads, oversized and out-of-range input, a damaged audit line, and a cut-off or refused model reply. The live providers are tested with stubbed clients. No test calls a real API.
+`tests/test_clinical_rules.py` covers each rule type, the page evidence on every finding, and the three flags above. `tests/test_inbox_and_layouts.py` covers the folder drop, the new layout rules, and the separately scored sets. `tests/test_adjuster.py` covers the request details, routing, and who may route. `tests/test_auth.py` covers sign-in, lockout, session expiry and tampering, what each role is refused, and the access log. `tests/test_performance.py` covers one Tesseract run per scanned page, parallel page reading giving the same result as one page at a time, and reading only the newest log entries. `tests/test_hardening.py` covers concurrent saves and reads, oversized and out-of-range input, a damaged audit line, and a cut-off or refused model reply. The live providers are tested with stubbed clients. No test calls a real API.
 
 GitHub Actions (`.github/workflows/ci.yml`) installs Tesseract, runs ruff and pytest, runs the offline extract and eval, then typechecks and tests the frontend.
 

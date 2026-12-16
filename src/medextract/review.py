@@ -16,7 +16,7 @@ from pathlib import Path
 
 from medextract.fields import build_field
 from medextract.models import FIELDS, AuditEvent, Extraction, FieldName, FieldValue
-from medextract.paths import output_dir, review_dir, write_text_atomic
+from medextract.paths import lines_from_end, output_dir, review_dir, write_text_atomic
 
 _LOCK = threading.Lock()
 _REVIEWER = re.compile(r"[^\w .\-]")
@@ -253,9 +253,14 @@ def read_audit(
     path = audit_path(reviews)
     if not path.is_file():
         return []
+    # Newest first, stopping once there are enough. The quick text test skips
+    # other cases' lines before the slower full parse.
+    marker = None if case_id is None else json.dumps(case_id)
     events: list[AuditEvent] = []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if not line.strip():
+    for line in lines_from_end(path):
+        if len(events) >= limit:
+            break
+        if not line.strip() or (marker is not None and marker not in line):
             continue
         try:
             event = AuditEvent.model_validate_json(line)
@@ -265,7 +270,8 @@ def read_audit(
             continue
         if case_id is None or event.case_id == case_id:
             events.append(event)
-    return events[-limit:]
+    events.reverse()
+    return events
 
 
 def _machine_field(

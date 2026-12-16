@@ -30,7 +30,7 @@ from typing import Any
 
 import yaml
 
-from medextract.paths import config_dir, review_dir
+from medextract.paths import config_dir, lines_from_end, review_dir
 
 COOKIE = "medextract_session"
 SESSION_SECONDS = 8 * 60 * 60
@@ -230,12 +230,15 @@ def read_access_log(root: Path | None = None, *, limit: int = 200) -> list[dict[
     path = access_log_path(root)
     if not path.is_file():
         return []
-    entries = []
-    for line in path.read_text(encoding="utf-8").splitlines():
+    entries: list[dict[str, Any]] = []
+    for line in lines_from_end(path):
+        if len(entries) >= limit:
+            break
         try:
             entry = json.loads(line)
         except ValueError:
             continue
         if isinstance(entry, dict):
             entries.append(entry)
-    return entries[-limit:]
+    entries.reverse()
+    return entries

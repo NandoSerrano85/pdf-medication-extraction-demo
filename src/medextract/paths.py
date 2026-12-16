@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import tempfile
+from collections.abc import Iterator
 from pathlib import Path
 
 ROOT_ENV = "MEDEXTRACT_ROOT"
@@ -93,3 +94,27 @@ def write_text_atomic(path: Path, text: str) -> None:
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
         raise
+
+
+def lines_from_end(path: Path, *, chunk_size: int = 64 * 1024) -> Iterator[str]:
+    """Yield a text file's lines, last line first, without reading it all.
+
+    The logs only grow, and every screen wants the newest few entries. Reading
+    backward keeps that cost the same however long the log gets.
+    """
+
+    with path.open("rb") as handle:
+        handle.seek(0, os.SEEK_END)
+        position = handle.tell()
+        tail = b""
+        while position > 0:
+            step = min(chunk_size, position)
+            position -= step
+            handle.seek(position)
+            pieces = (handle.read(step) + tail).split(b"\n")
+            # The first piece may be the end of a line that starts in the
+            # chunk before this one. Hold it back until that chunk is read.
+            tail = pieces[0]
+            for piece in reversed(pieces[1:]):
+                yield piece.decode("utf-8", errors="replace")
+        yield tail.decode("utf-8", errors="replace")

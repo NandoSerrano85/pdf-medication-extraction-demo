@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-import io
+import os
 import re
 import shutil
+from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -14,6 +16,10 @@ from PIL import Image
 # A page with almost no letters is treated as an image even if a stray
 # watermark character survived embedding.
 _MIN_TEXT_CHARS = 20
+_OCR_DPI = 200
+_OCR_TIMEOUT = 30
+_OCR_WORKERS_ENV = "MEDEXTRACT_OCR_WORKERS"
+_MAX_OCR_WORKERS = 4
 
 
 @dataclass(frozen=True)
@@ -48,10 +54,12 @@ def read_pdf(path: Path) -> list[PageText]:
                 "This PDF has an image-only page and tesseract is not installed. "
                 "Install the tesseract-ocr package and rerun."
             )
+        scanned = [index for index, kind, _text in preliminary if kind == "ocr"]
+        recognized = dict(zip(scanned, _ocr_pages(document, scanned), strict=True))
         for index, kind, text in preliminary:
             words: tuple[dict, ...] = ()
             if kind == "ocr":
-                text, words = ocr_page_content(document[index - 1])
+                text, words = recognized[index]
                 text = _clean(text)
             pages.append(PageText(number=index, kind=kind, text=text, words=words))
         return pages
@@ -59,22 +67,50 @@ def read_pdf(path: Path) -> list[PageText]:
         document.close()
 
 
+def ocr_workers() -> int:
+    """How many pages Tesseract reads at once. ``MEDEXTRACT_OCR_WORKERS`` overrides."""
+
+    configured = os.environ.get(_OCR_WORKERS_ENV, "")
+    if configured.isdigit() and int(configured) > 0:
+        return int(configured)
+    return max(1, min(_MAX_OCR_WORKERS, os.cpu_count() or 1))
+
+
+def _ocr_pages(
+    document: pymupdf.Document, numbers: list[int]
+) -> Iterator[tuple[str, tuple[dict, ...]]]:
+    """OCR the given 1-based pages, several at a time, in the order given.
+
+    Tesseract runs as its own process, so threads are enough to keep every
+    core busy. Pages are rendered here, one batch at a time, because PyMuPDF
+    is not thread-safe and a long scan should not sit in memory all at once.
+    """
+
+    workers = min(ocr_workers(), len(numbers))
+    if workers <= 1:
+        for number in numbers:
+            yield ocr_page_content(document[number - 1])
+        return
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for start in range(0, len(numbers), workers):
+            images = [_render_for_ocr(document[n - 1]) for n in numbers[start : start + workers]]
+            yield from pool.map(_ocr_image, images)
+
+
 def ocr_page_content(page: pymupdf.Page) -> tuple[str, tuple[dict, ...]]:
     """One render, then text plus word boxes. The API must not call Tesseract."""
 
-    import pytesseract
+    return _ocr_image(_render_for_ocr(page))
 
-    zoom = 200 / 72
+
+def _render_for_ocr(page: pymupdf.Page) -> Image.Image:
+    zoom = _OCR_DPI / 72
     pixmap = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False)
-    image = Image.open(io.BytesIO(pixmap.tobytes("png"))).convert("L")
-    text = pytesseract.image_to_string(image, lang="eng", config="--psm 6", timeout=30)
-    data = pytesseract.image_to_data(
-        image,
-        lang="eng",
-        config="--psm 6",
-        timeout=30,
-        output_type=pytesseract.Output.DICT,
-    )
+    return Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples).convert("L")
+
+
+def _ocr_image(image: Image.Image) -> tuple[str, tuple[dict, ...]]:
+    text, data = _tesseract_text_and_boxes(image)
     width, height = image.size
     grouped: dict[tuple, list[dict]] = {}
     for index, word in enumerate(data["text"]):
@@ -100,6 +136,32 @@ def ocr_page_content(page: pymupdf.Page) -> tuple[str, tuple[dict, ...]]:
     for line_words in grouped.values():
         words.extend(line_words)
     return text, tuple(words)
+
+
+def _tesseract_text_and_boxes(image: Image.Image) -> tuple[str, dict]:
+    """Run Tesseract once and read both the page text and the word table.
+
+    Asking for the text and the boxes separately recognizes the page twice.
+    """
+
+    from pytesseract import pytesseract as engine
+
+    # Tesseract's own OpenMP threads make a page slower, not faster, and they
+    # fight each other when several pages run at once. One thread per page.
+    if not os.environ.get("OMP_THREAD_LIMIT"):
+        os.environ["OMP_THREAD_LIMIT"] = "1"
+    with engine.save(image) as (base, source):
+        engine.run_tesseract(
+            source,
+            base,
+            "txt tsv",
+            "eng",
+            config="--psm 6 -c tessedit_create_tsv=1",
+            timeout=_OCR_TIMEOUT,
+        )
+        text = Path(f"{base}.txt").read_text(encoding="utf-8")
+        table = Path(f"{base}.tsv").read_text(encoding="utf-8")
+    return text, engine.file_to_dict(table, "\t", -1)
 
 
 def render_page_png(path: Path, page_number: int, *, zoom: float = 1.8) -> bytes:
