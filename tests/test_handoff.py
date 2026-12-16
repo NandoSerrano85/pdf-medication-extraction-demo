@@ -197,3 +197,54 @@ def test_download_leaves_out_what_is_held_and_defuses_formulas(sample_extraction
     )
     first = next(csv.DictReader(io.StringIO(handoff_csv(tampered, "pharmacy"))))
     assert first["prescriber"].startswith("'=")
+
+
+def test_copying_a_list_is_logged_like_a_download(tmp_path):
+    client = _client(tmp_path, user="adjuster")
+    assert client.post("/api/cases/mini-case/handoff/pharmacy/copied").json() == {"ok": True}
+    assert client.post("/api/cases/mini-case/handoff/employer/copied").status_code == 404
+    assert client.post("/api/cases/no-such-case/handoff/pharmacy/copied").status_code == 404
+
+    log = sign_in(client, "admin").get("/api/access-log").json()["entries"]
+    copies = [
+        (item["user"], item["case_id"], item["detail"]) for item in log if item["action"] == "copy"
+    ]
+    assert copies == [("adjuster", "mini-case", "pharmacy")]
+
+    signed_out = _client(tmp_path, user=None)
+    assert signed_out.post("/api/cases/mini-case/handoff/pharmacy/copied").status_code == 401
+
+
+def test_preview_matches_what_a_save_stores(tmp_path):
+    client = _client(tmp_path, user="nurse")
+
+    def preview(field: str, value: str):
+        response = client.get("/api/normalize", params={"field": field, "value": value})
+        assert response.status_code == 200
+        return response.json()["normalized"]
+
+    # Numeric dates are read month first.
+    assert preview("start_date", "3/4/2024") == "2024-03-04"
+    assert preview("start_date", "soon") is None
+    assert preview("dose", "10mg") == "10 mg"
+
+    medication = client.get("/api/cases/mini-case").json()["extraction"]["medications"][0]
+    saved = client.post(
+        "/api/cases/mini-case/decisions",
+        json={
+            "medication_id": medication["id"],
+            "field": "start_date",
+            "action": "edit",
+            "value": "3/4/2024",
+        },
+    ).json()
+    assert saved["extraction"]["medications"][0]["start_date"]["normalized"] == preview(
+        "start_date", "3/4/2024"
+    )
+
+    assert client.get("/api/normalize", params={"field": "color", "value": "x"}).status_code == 422
+    too_long = client.get("/api/normalize", params={"field": "dose", "value": "9" * 501})
+    assert too_long.status_code == 422
+    # Only a role that can change values may ask.
+    adjuster = _client(tmp_path, user="adjuster")
+    assert adjuster.get("/api/normalize", params={"field": "dose", "value": "1"}).status_code == 403

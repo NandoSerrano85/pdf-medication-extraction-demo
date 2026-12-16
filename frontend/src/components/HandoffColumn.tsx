@@ -1,17 +1,22 @@
 import { useState } from "react";
-import { handoffCsvUrl } from "../api";
-import { handoffText, readyLine, valueText } from "../lib/handoff";
+import { handoffCsvUrl, logHandoffCopy } from "../api";
+import { exportLine, handoffText, readyLine, valueText } from "../lib/handoff";
+import { tallMan } from "../lib/tallMan";
 import type { CaseDetail, FieldKey, HandoffPacket, Medication } from "../types";
 
 interface Props {
   detail: CaseDetail;
   selectedId: string | null;
+  // False for a role that may read but not change values.
+  canReview: boolean;
   onFocus: (medication: Medication, field: FieldKey) => void;
+  // Opens a held-back medication on the Clinical reviewer screen.
+  onResolve: (medicationId: string) => void;
 }
 
 // One case, split by who receives it. Both lists show at once so the
 // difference between them can be read without a click.
-export function HandoffColumn({ detail, selectedId, onFocus }: Props) {
+export function HandoffColumn({ detail, selectedId, canReview, onFocus, onResolve }: Props) {
   const handoff = detail.handoff;
   const byId = new Map(detail.extraction.medications.map((item) => [item.id, item]));
   const show = (id: string) => {
@@ -23,12 +28,14 @@ export function HandoffColumn({ detail, selectedId, onFocus }: Props) {
       <p className="findings-note handoff-note">{handoff.note}</p>
       {handoff.recipients.map((packet) => (
         <Packet
-          key={packet.id}
+          key={`${handoff.case_id}-${packet.id}`}
           packet={packet}
           caseId={handoff.case_id}
           title={detail.title}
           selectedId={selectedId}
+          canReview={canReview}
           onShow={show}
+          onResolve={onResolve}
         />
       ))}
     </aside>
@@ -40,25 +47,36 @@ function Packet({
   caseId,
   title,
   selectedId,
+  canReview,
   onShow,
+  onResolve,
 }: {
   packet: HandoffPacket;
   caseId: string;
   title: string;
   selectedId: string | null;
+  canReview: boolean;
   onShow: (medicationId: string) => void;
+  onResolve: (medicationId: string) => void;
 }) {
-  const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
+  // What was last taken off this screen, and when. It stays until the case
+  // changes, so "did I already send this?" has an answer on the screen.
+  const [taken, setTaken] = useState<string | null>(null);
+  const [copyFailed, setCopyFailed] = useState(false);
   const [name, ...rest] = packet.fields;
   const nothingReady = packet.ready.length === 0;
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(handoffText(packet, title));
-      setCopied("yes");
     } catch {
-      setCopied("failed");
+      setCopyFailed(true);
+      return;
     }
+    setCopyFailed(false);
+    setTaken(exportLine("Copied", packet, new Date()));
+    // Best effort. The text is already on the clipboard either way.
+    logHandoffCopy(caseId, packet.id).catch(() => undefined);
   }
 
   return (
@@ -92,16 +110,21 @@ function Packet({
             {packet.held.map((item) => (
               <li key={item.medication_id}>
                 <button type="button" className="page-chip" onClick={() => onShow(item.medication_id)}>
-                  {item.medication_name}
+                  {tallMan(item.medication_name)}
                   {item.page ? ` · Page ${item.page}` : ""}
                 </button>
                 <div className="reasons">{item.reasons.join(". ")}.</div>
+                <button type="button" className="btn" onClick={() => onResolve(item.medication_id)}>
+                  {canReview ? "Check it now" : "See it on the Clinical reviewer screen"}
+                  <span className="sr-only">: {tallMan(item.medication_name)}</span>
+                </button>
               </li>
             ))}
           </ul>
           <p className="findings-note">
-            A clinical reviewer settles these on the Clinical reviewer screen. They join this list
-            as soon as they are settled.
+            {canReview
+              ? "Each one joins the list below as soon as you settle it."
+              : "A clinical reviewer settles these. Each one joins the list below as soon as it is settled."}
           </p>
         </div>
       ) : null}
@@ -140,7 +163,7 @@ function Packet({
             {packet.flags.map((flag) => (
               <li key={flag.id}>
                 <strong>{flag.rule_title}</strong>
-                <span>{flag.message}</span>
+                <span>{tallMan(flag.message)}</span>
               </li>
             ))}
           </ul>
@@ -149,7 +172,7 @@ function Packet({
 
       {packet.removed.length ? (
         <p className="findings-note">
-          Marked wrong by a reviewer and not sent: {packet.removed.join(", ")}.
+          Marked wrong by a reviewer and not sent: {tallMan(packet.removed.join(", "))}.
         </p>
       ) : null}
       {packet.left_out.length ? (
@@ -164,17 +187,26 @@ function Packet({
             Download for the {packet.label.toLowerCase()}
           </button>
         ) : (
-          <a className="btn primary" href={handoffCsvUrl(caseId, packet.id)} download>
+          <a
+            className="btn primary"
+            href={handoffCsvUrl(caseId, packet.id)}
+            download
+            onClick={() => setTaken(exportLine("Downloaded", packet, new Date()))}
+          >
             Download for the {packet.label.toLowerCase()}
           </a>
         )}
         <button type="button" className="btn" disabled={nothingReady} onClick={copy}>
-          {copied === "yes" ? "Copied ✓" : "Copy as text"}
+          Copy as text
         </button>
       </div>
-      {copied === "failed" ? (
-        <div className="reasons">Your browser blocked copying. Use Download instead.</div>
-      ) : null}
+      <div role="status">
+        {copyFailed ? (
+          <div className="reasons">Your browser blocked copying. Use Download instead.</div>
+        ) : taken ? (
+          <p className="taken">✓ {taken}</p>
+        ) : null}
+      </div>
     </section>
   );
 }

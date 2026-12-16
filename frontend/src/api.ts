@@ -1,4 +1,4 @@
-import type { AccessEntry, CaseDetail, CaseSummary, Decision, Rect, User } from "./types";
+import type { AccessEntry, CaseDetail, CaseSummary, Decision, FieldKey, Rect, User } from "./types";
 
 // Thrown when the session is missing or has expired, so the app can show the
 // sign-in form instead of an error banner.
@@ -98,4 +98,22 @@ export async function postRoute(
 
 export async function resetCase(caseId: string): Promise<CaseDetail> {
   return read<CaseDetail>(await fetch(`/api/cases/${caseId}/reset`, { method: "POST" }));
+}
+
+// Tells the server a hand-off list was copied, so it reaches the access log
+// the same way a download does.
+export async function logHandoffCopy(caseId: string, recipient: string): Promise<void> {
+  await read<{ ok: boolean }>(
+    await fetch(`/api/cases/${caseId}/handoff/${recipient}/copied`, { method: "POST" }),
+  );
+}
+
+// What a typed value would be saved as. Null means it is not recognized and
+// would be kept exactly as typed.
+export async function previewValue(field: FieldKey, value: string): Promise<string | null> {
+  const params = new URLSearchParams({ field, value });
+  const body = await read<{ normalized: string | null }>(
+    await fetch(`/api/normalize?${params.toString()}`),
+  );
+  return body.normalized;
 }

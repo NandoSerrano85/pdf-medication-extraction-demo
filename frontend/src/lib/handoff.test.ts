@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { HandoffPacket } from "../types";
-import { handoffText, readyLine, valueText } from "./handoff";
+import { exportLine, handoffText, readyLine, valueText } from "./handoff";
 
 const packet: HandoffPacket = {
   id: "insurance",
@@ -59,5 +59,31 @@ describe("handoffText", () => {
   });
   it("leaves the page out for a recipient that does not get citations", () => {
     expect(handoffText({ ...packet, cites_page: false }, "x")).not.toContain("Source: page");
+  });
+});
+
+describe("exportLine", () => {
+  it("says how many went, to whom, and what was left behind", () => {
+    const line = exportLine("Copied", packet, new Date(2026, 0, 5, 14, 7));
+    expect(line).toMatch(/^Copied 2 medications for the insurance at /);
+    expect(line).toMatch(/ 1 held back, not included\.$/);
+  });
+  it("leaves the held-back part out when nothing is held", () => {
+    const line = exportLine("Downloaded", { ...packet, held: [] }, new Date(2026, 0, 5, 14, 7));
+    expect(line).toMatch(/^Downloaded 2 medications for the insurance at [^.]*\.$/);
+  });
+});
+
+describe("tall man letters in a hand-off", () => {
+  it("are used for a look-alike name in the list and in the copied text", () => {
+    expect(valueText("medication_name", "prednisone")).toBe("predniSONE");
+    const copy = handoffText(
+      {
+        ...packet,
+        ready: [{ medication_id: "m9", values: { medication_name: "tramadol" }, page: 1 }],
+      },
+      "Case",
+    );
+    expect(copy).toContain("1. traMADol");
   });
 });

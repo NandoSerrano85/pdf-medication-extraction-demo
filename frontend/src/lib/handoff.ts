@@ -1,5 +1,5 @@
 import type { HandoffPacket } from "../types";
-import { formatDate } from "./format";
+import { fieldText } from "./format";
 
 // "3 of 4 ready" in the words the header pill uses.
 export function readyLine(packet: HandoffPacket): string {
@@ -11,7 +11,7 @@ export function readyLine(packet: HandoffPacket): string {
 
 export function valueText(key: string, value: string | null | undefined): string {
   if (!value) return "Not in the document";
-  return key === "start_date" ? formatDate(value) : value;
+  return fieldText(key, value, null);
 }
 
 // Plain text for pasting into a portal, a fax cover, or an e-mail. Only the
@@ -37,4 +37,12 @@ export function handoffText(packet: HandoffPacket, title: string): string {
     );
   }
   return lines.join("\n");
+}
+
+// "Copied 3 medications at 2:14 PM. 1 held back was not included."
+export function exportLine(how: "Copied" | "Downloaded", packet: HandoffPacket, when: Date): string {
+  const count = packet.ready.length;
+  const time = when.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const held = packet.held.length ? ` ${packet.held.length} held back, not included.` : "";
+  return `${how} ${count} ${count === 1 ? "medication" : "medications"} for the ${packet.label.toLowerCase()} at ${time}.${held}`;
 }

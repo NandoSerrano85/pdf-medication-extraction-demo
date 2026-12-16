@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { tallMan } from "../lib/tallMan";
 import type { Evidence, Finding, RuleFindings } from "../types";
 
 interface Props {
@@ -8,6 +9,8 @@ interface Props {
 
 // Flags first, highest severity first. Rules that were met come last.
 const SEVERITY_ORDER: Record<string, number> = { high: 0, medium: 1, low: 2 };
+
+const SEVERITY_LABELS: Record<string, string> = { high: "High", medium: "Medium", low: "Low" };
 
 export function sortFindings(findings: Finding[]): Finding[] {
   return findings.slice().sort((a, b) => {
@@ -37,12 +40,12 @@ export function Findings({ findings, onEvidence }: Props) {
           <li key={finding.id} className={`finding ${finding.status}`}>
             <div className="finding-head">
               <span className={pillClass(finding)}>
-                {finding.status === "met" ? "Met" : finding.severity}
+                {finding.status === "met" ? "Met" : SEVERITY_LABELS[finding.severity] || finding.severity}
               </span>
               <strong>{finding.rule_title}</strong>
               <span className="rule-id">{finding.rule_id}</span>
             </div>
-            <p>{finding.message}</p>
+            <p>{tallMan(finding.message)}</p>
             <div className="value-line">
               {finding.evidence.map((item, index) =>
                 item.page ? (
@@ -52,11 +55,11 @@ export function Findings({ findings, onEvidence }: Props) {
                     className="page-chip"
                     onClick={() => onEvidence(item)}
                   >
-                    {item.medication_name} · Page {item.page}
+                    {tallMan(item.medication_name)} · Page {item.page}
                   </button>
                 ) : (
                   <span key={`${item.medication_name}-${index}`} className="pill">
-                    {item.medication_name} · no page
+                    {tallMan(item.medication_name)} · no page
                   </span>
                 ),
               )}

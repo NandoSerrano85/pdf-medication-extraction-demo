@@ -3,7 +3,12 @@
      sand #EECC8C, mint #BDD1C5, sage #9EABA2. Rosewood is the one color dark
      enough for white text, so it carries every action. Sand marks what needs
      attention and mint marks what is confirmed. Text colors are darker
-     shades of the same hues, picked for at least 4.5:1 contrast. */
+     shades of the same hues, picked for at least 4.5:1 contrast.
+
+     Each color has one job (docs/DESIGN_GUIDELINES.md). Sand, mint and the
+     clear red are status colors and are not used for decoration. To try a
+     different action color, change the three --accent values and nothing
+     else. */
   --ink: #2b2625;
   --muted: #665a57;
   --line: #e7d8cf;
@@ -27,14 +32,17 @@
   --rose-soft: #fde9e7;
   --good: #285541;
   --good-soft: #dce9e2;
-  --shadow: 0 14px 34px rgba(80, 52, 46, 0.14);
+  --neutral-soft: #f0e9e1;
+  --shadow: 0 1px 3px rgba(80, 52, 46, 0.2);
   --sans: "Source Sans 3", "Segoe UI", sans-serif;
   --serif: "Fraunces", Georgia, serif;
   color: var(--ink);
   background: var(--paper);
   font-family: var(--sans);
   font-size: 16px;
-  line-height: 1.45;
+  line-height: 1.5;
+  /* Digits of equal width, so doses, dates and counts line up. */
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 * { box-sizing: border-box; }
@@ -78,7 +86,7 @@ button:focus-visible, input:focus-visible {
   margin: 0;
   letter-spacing: -0.02em;
 }
-.brand p { margin: 2px 0 0; color: var(--sidebar-dim); font-size: 0.82rem; }
+.brand p { margin: 2px 0 0; color: var(--sidebar-dim); font-size: 0.875rem; }
 .case-list { display: flex; flex-direction: column; gap: 6px; }
 .case-list button {
   text-align: left;
@@ -92,8 +100,8 @@ button:focus-visible, input:focus-visible {
 .case-list button:hover { background: rgba(255, 255, 255, 0.28); border-color: rgba(255, 255, 255, 0.4); }
 .case-list button.active { background: var(--sidebar-active); border-color: rgba(28, 38, 34, 0.35); }
 .case-list strong { display: block; font-weight: 600; font-size: 0.95rem; }
-.case-list span { display: block; color: var(--sidebar-dim); font-size: 0.78rem; margin-top: 2px; }
-.sidebar .foot { margin-top: auto; color: var(--sidebar-dim); font-size: 0.75rem; }
+.case-list span { display: block; color: var(--sidebar-dim); font-size: 0.875rem; margin-top: 2px; }
+.sidebar .foot { margin-top: auto; color: var(--sidebar-dim); font-size: 0.875rem; }
 
 .stage, .review { min-height: 100vh; }
 .stage { padding: 18px 18px 28px; display: flex; flex-direction: column; gap: 12px; }
@@ -111,17 +119,15 @@ button:focus-visible, input:focus-visible {
 
 .topbar { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
 .kicker {
-  font-size: 0.72rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--accent-deep);
+  font-size: 0.875rem;
+  color: var(--muted);
   font-weight: 600;
   margin: 0 0 4px;
 }
 .topbar h2 { margin: 0; font-family: var(--serif); font-weight: 560; font-size: 1.55rem; letter-spacing: -0.02em; }
 .summary { margin: 4px 0 0; color: var(--muted); max-width: 46rem; }
 
-.reviewer { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; color: var(--muted); }
+.reviewer { display: flex; flex-direction: column; gap: 4px; font-size: 0.875rem; color: var(--muted); }
 .reviewer input {
   border: 1px solid var(--line);
   background: var(--sheet);
@@ -136,13 +142,13 @@ button:focus-visible, input:focus-visible {
   color: var(--amber);
   border-radius: 10px;
   padding: 8px 12px;
-  font-size: 0.86rem;
+  font-size: 0.9rem;
 }
 .banner.bad { background: var(--rose-soft); color: var(--rose); }
 .banner.neutral { background: var(--accent-soft); color: var(--accent-deep); }
 
 .sheet-wrap { display: flex; flex-direction: column; gap: 8px; align-items: center; }
-.pager { display: flex; gap: 8px; align-items: center; width: min(100%, 720px); }
+.pager { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: min(100%, 720px); }
 .pager button, .text-btn, .btn {
   border: 1px solid var(--line);
   background: var(--sheet);
@@ -154,18 +160,23 @@ button:focus-visible, input:focus-visible {
 .pager button { min-height: 40px; padding: 6px 14px; white-space: nowrap; }
 .pager .kind, .pager .count { white-space: nowrap; }
 .pager button:disabled { opacity: 0.4; cursor: default; }
-.pager .count { margin-left: auto; color: var(--muted); font-size: 0.85rem; }
+.pager .count { color: var(--ink); font-size: 0.95rem; font-weight: 600; }
+.pager .zoom { display: flex; gap: 4px; margin-left: auto; }
+.pager .zoom button { padding: 6px 10px; font-size: 0.9rem; }
+/* A label, not a button, so it does not share the look of the page chips. */
 .kind {
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   border-radius: 999px;
   padding: 2px 8px;
-  background: var(--accent-soft);
-  color: var(--accent-deep);
+  background: var(--neutral-soft);
+  color: var(--muted);
 }
 
+/* Scrolls sideways when the page is zoomed in. The padding leaves room for
+   the ring around a cited page. */
+.sheet-scroll { width: min(100%, 726px); padding: 3px; overflow-x: auto; }
 .sheet {
   position: relative;
-  width: min(100%, 720px);
   background: white;
   box-shadow: var(--shadow);
   border-radius: 4px;
@@ -193,7 +204,7 @@ button:focus-visible, input:focus-visible {
 }
 .snippet {
   width: min(100%, 720px);
-  font-size: 0.86rem;
+  font-size: 0.9rem;
   color: var(--muted);
 }
 .snippet q { color: var(--ink); }
@@ -230,9 +241,9 @@ button:focus-visible, input:focus-visible {
 .cost summary { cursor: pointer; }
 .cost summary strong { color: var(--ink); }
 .cost dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 10px 0; }
-.cost dt { font-size: 0.78rem; }
+.cost dt { font-size: 0.875rem; }
 .cost dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
-.cost p { margin: 0; font-size: 0.82rem; }
+.cost p { margin: 0; font-size: 0.875rem; }
 
 .med-card {
   border: 1px solid var(--line);
@@ -242,7 +253,8 @@ button:focus-visible, input:focus-visible {
   margin-bottom: 10px;
 }
 .med-card.attention { border-left: 5px solid var(--sand); }
-.med-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+/* A ring, not a border color, so the sand edge of a flagged card stays. */
+.med-card.selected { box-shadow: 0 0 0 2px var(--accent); }
 .med-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
 .med-head h3 { margin: 0; font-size: 1.02rem; }
 .med-summary {
@@ -254,12 +266,13 @@ button:focus-visible, input:focus-visible {
   min-width: 0;
 }
 .med-summary strong { display: block; font-size: 1.05rem; }
-.med-summary span { display: block; color: var(--muted); font-size: 0.9rem; }
+/* Dose and frequency are what gets checked, so they read at full size. */
+.med-summary span { display: block; font-size: 1rem; }
 .med-summary:hover strong { text-decoration: underline; }
 .med-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 6px; }
 .pills { display: flex; gap: 6px; flex-wrap: wrap; }
 .pill {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   border-radius: 999px;
   padding: 3px 9px;
   white-space: nowrap;
@@ -283,14 +296,19 @@ button:focus-visible, input:focus-visible {
 .field-label { color: var(--muted); font-size: 0.88rem; padding-top: 8px; }
 .text-btn.missing { color: var(--amber); font-style: italic; }
 .value-line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+/* A button that shows the value on the page. The border and underline set
+   it apart from the status pills, which cannot be clicked. */
 .page-chip {
-  border: 0;
+  border: 1px solid var(--rose-mid);
   background: var(--accent-soft);
   color: var(--accent-deep);
   border-radius: 999px;
-  padding: 4px 10px;
-  font-size: 0.82rem;
+  padding: 3px 10px;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
+.page-chip:hover { background: #f0d6d0; }
 .reasons { flex-basis: 100%; color: var(--amber); font-size: 0.88rem; font-weight: 600; }
 .actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .draft { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; }
@@ -302,13 +320,14 @@ button:focus-visible, input:focus-visible {
   border-radius: 10px;
   padding: 4px 8px;
 }
-.hint { flex-basis: 100%; color: var(--muted); font-size: 0.8rem; }
+.hint { flex-basis: 100%; color: var(--muted); font-size: 0.875rem; }
+.hint [aria-live] { color: var(--ink); font-weight: 600; }
 .banner.confirm { margin-bottom: 10px; }
 .banner.confirm p { margin: 0 0 8px; }
 
 .audit { margin-top: 8px; }
 .audit h3 { font-family: var(--serif); font-weight: 560; font-size: 1.05rem; margin: 0 0 8px; }
-.audit li { font-size: 0.86rem; color: var(--muted); margin: 0 0 8px; }
+.audit li { font-size: 0.9rem; color: var(--muted); margin: 0 0 8px; }
 .audit ul { list-style: none; padding: 0; margin: 0; }
 .empty { color: var(--muted); }
 
@@ -377,15 +396,14 @@ button:focus-visible, input:focus-visible {
   margin-bottom: 12px;
 }
 .findings ul { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 8px; }
-.findings-note { margin: 4px 0 0; color: var(--muted); font-size: 0.78rem; }
+.findings-note { margin: 4px 0 0; color: var(--muted); font-size: 0.875rem; }
 .finding { border-left: 3px solid var(--amber); padding: 2px 0 2px 10px; }
 .finding.met { border-left-color: var(--good); }
 .finding p { margin: 2px 0 6px; font-size: 0.9rem; }
 .finding-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
 .finding-head strong { font-size: 0.9rem; }
-.finding-head .pill { text-transform: capitalize; }
-.rule-id { color: var(--muted); font-size: 0.72rem; margin-left: auto; }
-.rule-book { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 8px; font-size: 0.82rem; }
+.rule-id { color: var(--muted); font-size: 0.875rem; margin-left: auto; }
+.rule-book { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 8px; font-size: 0.875rem; }
 .rule-book strong, .rule-book span { display: block; }
 .rule-book span { color: var(--muted); }
 
@@ -401,7 +419,7 @@ button:focus-visible, input:focus-visible {
 }
 .login .mark { border-color: var(--accent-deep); color: var(--accent-deep); }
 .login .brand p { color: var(--muted); }
-.login label { display: grid; gap: 4px; font-size: 0.82rem; color: var(--muted); }
+.login label { display: grid; gap: 4px; font-size: 0.875rem; color: var(--muted); }
 .login input { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; color: var(--ink); }
 .login button.primary {
   background: var(--accent);
@@ -412,13 +430,13 @@ button:focus-visible, input:focus-visible {
   font-weight: 600;
 }
 .login button.primary:disabled { opacity: 0.55; cursor: default; }
-.login-note { margin: 0; color: var(--muted); font-size: 0.78rem; }
+.login-note { margin: 0; color: var(--muted); font-size: 0.875rem; }
 .reviewer strong { color: var(--ink); font-size: 0.95rem; }
-.reviewer .pill { align-self: flex-start; text-transform: capitalize; }
+.reviewer .pill { align-self: flex-start; }
 .reviewer .btn { align-self: flex-start; }
 .access-log { width: min(100%, 720px); align-self: center; }
-.access-log li { font-size: 0.82rem; }
-.access-log li span { display: block; color: var(--muted); font-size: 0.72rem; }
+.access-log li { font-size: 0.875rem; }
+.access-log li span { display: block; color: var(--muted); font-size: 0.875rem; }
 
 .screens { display: flex; gap: 4px; margin-left: auto; align-self: flex-start; }
 .screens button {
@@ -436,15 +454,15 @@ button:focus-visible, input:focus-visible {
 .tiles div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
 .tiles div.warn { background: var(--amber-soft); border-color: transparent; color: var(--amber); }
 .tiles strong { display: block; font-family: var(--serif); font-size: 1.4rem; font-weight: 560; }
-.tiles span { font-size: 0.75rem; }
+.tiles span { font-size: 0.875rem; }
 .facts { margin: 8px 0 0; display: grid; gap: 6px; }
 .facts div { display: grid; grid-template-columns: 130px 1fr; gap: 8px; align-items: baseline; }
-.facts dt { color: var(--muted); font-size: 0.78rem; }
+.facts dt { color: var(--muted); font-size: 0.875rem; }
 .facts dd { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.med-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.86rem; }
-.med-table th { text-align: left; color: var(--muted); font-weight: 400; font-size: 0.74rem; padding: 0 6px 4px 0; }
+.med-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.95rem; }
+.med-table th { text-align: left; color: var(--muted); font-weight: 400; font-size: 0.875rem; padding: 0 6px 4px 0; }
 .med-table td { border-top: 1px solid var(--line); padding: 6px 6px 6px 0; vertical-align: top; }
-.med-table td span { display: block; color: var(--muted); font-size: 0.76rem; }
+.med-table td span { display: block; color: var(--muted); font-size: 0.875rem; }
 .med-table td span.pill { display: inline-block; margin-top: 3px; }
 .med-table tr.selected td { background: #fbf1ee; }
 .adjuster textarea {
@@ -454,7 +472,6 @@ button:focus-visible, input:focus-visible {
   border-radius: 8px;
   padding: 6px 8px;
   font: inherit;
-  font-size: 0.86rem;
   resize: vertical;
 }
 .adjuster .actions { margin-top: 8px; gap: 6px; }
@@ -462,9 +479,7 @@ button:focus-visible, input:focus-visible {
 .case-list .set-tag {
   display: inline-block;
   font-style: normal;
-  font-size: 0.68rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 0.875rem;
   color: var(--sidebar-dim);
   border: 1px solid rgba(42, 56, 50, 0.5);
   border-radius: 999px;
@@ -478,20 +493,28 @@ button:focus-visible, input:focus-visible {
 .reviewer .btn, .reviewer .pill { align-self: center; white-space: nowrap; }
 
 /* Insurance and pharmacy screen: one card per recipient. */
-.handoff-note { margin: 0 0 10px; font-size: 0.84rem; }
-.packet { border-top: 4px solid var(--mint); }
-.packet.pharmacy { border-top-color: var(--peach); }
-.packet h4 { margin: 14px 0 4px; font-size: 0.86rem; }
+.handoff-note { margin: 0 0 10px; }
+.packet h4 { margin: 14px 0 4px; font-size: 0.95rem; }
 .packet .held { background: var(--amber-soft); border-radius: 10px; padding: 2px 10px 8px; margin-top: 10px; }
-.packet .held li strong, .packet .held li span { display: block; font-size: 0.86rem; }
-.packet .held .page-chip { text-transform: capitalize; }
+.packet .held ul { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 10px; }
+.packet .held li strong, .packet .held li > span { display: block; font-size: 0.9rem; }
+.packet .held li .btn { margin-top: 6px; }
+.taken { margin: 8px 0 0; color: var(--good); font-size: 0.9rem; font-weight: 600; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .send-list li { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
 .send-list li.selected { background: #fbf1ee; }
 .send-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
-.send-head strong { text-transform: capitalize; }
-.send-list dl { margin: 4px 0 0; display: grid; gap: 2px; font-size: 0.86rem; }
+.send-head strong { font-size: 1.05rem; }
+.send-list dl { margin: 4px 0 0; display: grid; gap: 2px; }
 .send-list dl div { display: grid; grid-template-columns: 96px 1fr; gap: 8px; }
-.send-list dt { color: var(--muted); font-size: 0.78rem; }
+.send-list dt { color: var(--muted); font-size: 0.875rem; }
 .send-list dd { margin: 0; overflow-wrap: anywhere; }
 .packet .actions { margin-top: 12px; }
 a.btn { text-decoration: none; display: inline-flex; align-items: center; }
@@ -508,10 +531,10 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
   .login button.primary { min-height: 46px; }
 }
 
-/* Palette accents. */
-.kicker { color: var(--accent-deep); }
-.todo { border-top: 4px solid var(--peach); }
+/* Status colors. Sand is "needs attention" and mint is "confirmed", here as
+   everywhere else. The fixed notice is neither, so it is neutral. */
+.todo.attention { border-top: 4px solid var(--sand); }
+.todo.finished { border-top: 4px solid var(--mint); }
 .finding { border-left-color: var(--sand); }
 .finding.met { border-left-color: var(--mint); }
-.tiles div.warn { background: var(--amber-soft); }
-.banner.neutral { background: var(--good-soft); color: var(--sidebar-ink); }
+.banner.neutral { background: var(--neutral-soft); color: var(--ink); }
