@@ -16,7 +16,7 @@ import { HandoffColumn } from "./components/HandoffColumn";
 import { Login } from "./components/Login";
 import { PageView } from "./components/PageView";
 import { ReviewColumn } from "./components/ReviewColumn";
-import { attentionFirst, isFinished, nextCase, worklist } from "./lib/review";
+import { attentionFirst, flaggedFields, isFinished, nextCase, worklist } from "./lib/review";
 import type {
   CaseDetail,
   CaseSummary,
@@ -29,6 +29,12 @@ import type {
   User,
 } from "./types";
 import { FIELD_KEYS } from "./types";
+
+const ROLE_LABELS: Record<User["role"], string> = {
+  adjuster: "Adjuster",
+  clinician: "Clinical reviewer",
+  admin: "Admin",
+};
 
 const SET_LABELS: Record<string, string> = {
   messy: "Messy layout",
@@ -50,6 +56,8 @@ export function App() {
   const [selectedField, setSelectedField] = useState<FieldKey | null>(null);
   const [snippet, setSnippet] = useState("");
   const [jump, setJump] = useState(0);
+  // A medication the clinical screen should open and scroll to when it appears.
+  const [revealId, setRevealId] = useState<string | null>(null);
   const [rects, setRects] = useState<Rect[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -194,6 +202,20 @@ export function App() {
     setPage(evidence.page);
   }
 
+  // From a held-back item on the Insurance and pharmacy screen straight to
+  // the value that is holding it back.
+  function resolveHeld(medicationId: string) {
+    const medication = detail?.extraction.medications.find((item) => item.id === medicationId);
+    if (!medication) return;
+    const field =
+      flaggedFields(medication)[0] ||
+      FIELD_KEYS.find((key) => !(medication[key].normalized || medication[key].raw)) ||
+      "medication_name";
+    focus(medication, field);
+    setRevealId(medication.id);
+    setScreen("clinical");
+  }
+
   async function decide(
     medicationId: string,
     field: FieldKey,
@@ -325,7 +347,7 @@ export function App() {
           <div className="reviewer">
             Signed in as
             <strong>{user.name}</strong>
-            <span className="pill">{user.role}</span>
+            <span className="pill">{ROLE_LABELS[user.role] || user.role}</span>
             <button type="button" className="btn" onClick={signOut}>
               Sign out
             </button>
@@ -394,7 +416,13 @@ export function App() {
           onRoute={route}
         />
       ) : detail && screen === "handoff" ? (
-        <HandoffColumn detail={detail} selectedId={selectedId} onFocus={focus} />
+        <HandoffColumn
+          detail={detail}
+          selectedId={selectedId}
+          canReview={canReview}
+          onFocus={focus}
+          onResolve={resolveHeld}
+        />
       ) : detail ? (
         <ReviewColumn
           // Keyed on the packet that is loaded, not the one being fetched, so
@@ -407,6 +435,8 @@ export function App() {
           onFocus={focus}
           onEvidence={focusEvidence}
           canReview={canReview}
+          revealId={revealId}
+          onRevealed={() => setRevealId(null)}
           onDecide={decide}
           onDecideMany={decideMany}
           onNext={openNext}

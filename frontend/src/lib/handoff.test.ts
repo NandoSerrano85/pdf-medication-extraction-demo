@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { HandoffPacket } from "../types";
-import { handoffText, readyLine, valueText } from "./handoff";
+import { copyLogged, exportLine, handoffText, readyLine, valueText } from "./handoff";
 
 const packet: HandoffPacket = {
   id: "insurance",
@@ -59,5 +59,77 @@ describe("handoffText", () => {
   });
   it("leaves the page out for a recipient that does not get citations", () => {
     expect(handoffText({ ...packet, cites_page: false }, "x")).not.toContain("Source: page");
+  });
+});
+
+describe("exportLine", () => {
+  it("says how many went, to whom, and what was left behind", () => {
+    const line = exportLine("Copied", packet, new Date(2026, 0, 5, 14, 7));
+    expect(line).toMatch(/^Copied 2 medications for the insurance at /);
+    expect(line).toMatch(/ 1 held back, not included\.$/);
+  });
+  it("leaves the held-back part out when nothing is held", () => {
+    const line = exportLine("Downloaded", { ...packet, held: [] }, new Date(2026, 0, 5, 14, 7));
+    expect(line).toMatch(/^Downloaded 2 medications for the insurance at [^.]*\.$/);
+  });
+});
+
+describe("tall man letters in a hand-off", () => {
+  it("are used for a look-alike name in the list and in the copied text", () => {
+    expect(valueText("medication_name", "prednisone")).toBe("predniSONE");
+    const copy = handoffText(
+      {
+        ...packet,
+        ready: [{ medication_id: "m9", values: { medication_name: "tramadol" }, page: 1 }],
+      },
+      "Case",
+    );
+    expect(copy).toContain("1. traMADol");
+  });
+});
+
+describe("copyLogged", () => {
+  function clipboard(fail = false) {
+    const written: string[] = [];
+    return {
+      written,
+      writeText: async (text: string) => {
+        if (fail) throw new Error("blocked");
+        written.push(text);
+      },
+    };
+  }
+
+  it("writes the access log entry before anything reaches the clipboard", async () => {
+    const board = clipboard();
+    const order: string[] = [];
+    const result = await copyLogged(
+      "list",
+      async () => {
+        order.push(`log, clipboard holds ${board.written.length}`);
+      },
+      board,
+    );
+    expect(result).toBe("copied");
+    expect(order).toEqual(["log, clipboard holds 0"]);
+    expect(board.written).toEqual(["list"]);
+  });
+
+  it("copies nothing when the log entry cannot be saved", async () => {
+    const board = clipboard();
+    const result = await copyLogged(
+      "list",
+      async () => {
+        throw new Error("offline");
+      },
+      board,
+    );
+    expect(result).toBe("not_logged");
+    expect(board.written).toEqual([]);
+  });
+
+  it("says so when the log was saved but the browser refused the copy", async () => {
+    const result = await copyLogged("list", async () => undefined, clipboard(true));
+    expect(result).toBe("blocked");
   });
 });

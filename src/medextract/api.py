@@ -35,11 +35,13 @@ from medextract.clinical import evaluate_rules, load_rules
 from medextract.facts import case_facts
 from medextract.handoff import RECIPIENTS, build_handoff, handoff_csv
 from medextract.models import FIELDS, FieldName
+from medextract.normalize import normalize_field
 from medextract.paths import inbox_dir, output_dir, repo_root, review_dir, samples_dir
 from medextract.pdftext import match_word_boxes, render_page_png, text_search_rects
 from medextract.pipeline import case_id_for, load_extraction
 from medextract.review import (
     apply_decision,
+    extraction_path,
     load_for_review,
     read_audit,
     read_route,
@@ -62,6 +64,11 @@ class DecisionBody(BaseModel):
     action: str = Field(pattern="^(edit|approve|reject|undo)$")
     value: str | None = Field(default=None, max_length=_MAX_TEXT)
     page: int | None = None
+
+
+class NormalizeBody(BaseModel):
+    field: FieldName
+    value: str = Field(default="", max_length=_MAX_TEXT)
 
 
 class RouteBody(BaseModel):
@@ -456,6 +463,34 @@ def create_app(
                 "Cache-Control": "private, no-store",
             },
         )
+
+    @app.post("/api/cases/{case_id}/handoff/{recipient}/copied")
+    def handoff_copied(case_id: str, recipient: str, user: User = can_view) -> dict:
+        # "Copy as text" leaves the screen just like a download does, so it
+        # reaches the access log too. The browser calls this first and only
+        # puts the text on the clipboard once this has answered.
+        _check_id(case_id)
+        if recipient not in RECIPIENTS:
+            raise HTTPException(status_code=404, detail="Unknown recipient")
+        if not extraction_path(case_id, app.state.outputs).is_file():
+            raise HTTPException(status_code=404, detail="Unknown case")
+        log_access(
+            app.state.reviews,
+            action="copy",
+            username=user.username,
+            role=user.role,
+            case_id=case_id,
+            detail=recipient,
+        )
+        return {"ok": True}
+
+    @app.post("/api/normalize")
+    def normalize_preview(body: NormalizeBody, user: User = can_review) -> dict:
+        # What a typed value would be saved as, so the reviewer sees it before
+        # saving. The same function the save itself uses. A POST, so the typed
+        # text travels in the body and never lands in a URL or a server log.
+        del user
+        return {"normalized": normalize_field(body.field, body.value)}
 
     dist = (root or repo_root()) / "frontend" / "dist"
     if dist.is_dir():

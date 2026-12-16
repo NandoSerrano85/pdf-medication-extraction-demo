@@ -22,6 +22,8 @@ export function describeAccess(entry: AccessEntry): string {
       return `${who} viewed${where} page ${entry.page}`;
     case "export":
       return `${who} downloaded the ${entry.detail || "hand-off"} list for${where}`;
+    case "copy":
+      return `${who} copied the ${entry.detail || "hand-off"} list for${where}`;
     default:
       return `${who} ${entry.action}${where}`;
   }
@@ -52,7 +54,8 @@ export function AccessLog({ refreshKey }: { refreshKey: string | null }) {
         <span className="pill">{entries.length} most recent</span>
       </div>
       <p className="findings-note">
-        Sign-ins, refusals, and every case and page view. Visible to the admin role only.
+        Sign-ins, refusals, every case and page view, and every list downloaded or copied. Visible
+        to the admin role only.
       </p>
       {failure ? <div className="banner bad">{failure}</div> : null}
       <ul>

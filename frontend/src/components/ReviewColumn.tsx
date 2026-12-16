@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { previewValue } from "../api";
 import {
   FIELD_LABELS,
   fieldText,
   formatTokens,
   formatUsd,
   formatWhen,
+  previewLine,
   sentence,
 } from "../lib/format";
 import {
@@ -37,6 +39,10 @@ interface Props {
   next: CaseSummary | null;
   // False for a role that may read but not change values.
   canReview: boolean;
+  // A medication to open and scroll to when the column appears. Set when a
+  // held-back item is followed here from the Insurance and pharmacy screen.
+  revealId: string | null;
+  onRevealed: () => void;
   onFocus: (medication: Medication, field: FieldKey, scroll?: boolean) => void;
   onEvidence: (evidence: Evidence) => void;
   onDecide: (
@@ -56,6 +62,8 @@ export function ReviewColumn({
   selectedField,
   next,
   canReview,
+  revealId,
+  onRevealed,
   onFocus,
   onEvidence,
   onDecide,
@@ -67,6 +75,8 @@ export function ReviewColumn({
   const usage = extraction.usage;
   const medications = attentionFirst(extraction.medications);
   const [draft, setDraft] = useState<{ id: string; field: FieldKey; value: string } | null>(null);
+  // What the server would save for the text being typed.
+  const [preview, setPreview] = useState<{ value: string; normalized: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -75,10 +85,49 @@ export function ReviewColumn({
     () =>
       new Set(
         extraction.medications
-          .filter((item) => item.validation_status === "needs_review")
+          .filter((item) => item.validation_status === "needs_review" || item.id === revealId)
           .map((item) => item.id),
       ),
   );
+
+  useEffect(() => {
+    if (!revealId) return;
+    const row =
+      document.querySelector<HTMLElement>(".review .field-row.active") ||
+      document.querySelector<HTMLElement>(".review .med-card.selected");
+    row?.scrollIntoView({ block: "center" });
+    // Keyboard and screen-reader users land on the value, not the top of the page.
+    row?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+    onRevealed();
+    // Runs once, when the column appears.
+  }, []);
+
+  // Ask the server how the typed text would be saved, a moment after the
+  // typing stops. The save uses the same function, so the two cannot disagree.
+  // Each keystroke cancels the request before it, and previewLine only shows
+  // an answer that is for the text in the box, so an old answer never shows.
+  const draftField = draft?.field;
+  const draftValue = draft?.value.trim() || "";
+  useEffect(() => {
+    if (!draftField || !draftValue) {
+      setPreview(null);
+      return;
+    }
+    const control = new AbortController();
+    const timer = window.setTimeout(() => {
+      previewValue(draftField, draftValue, control.signal)
+        .then((normalized) => {
+          if (!control.signal.aborted) setPreview({ value: draftValue, normalized });
+        })
+        .catch(() => {
+          if (!control.signal.aborted) setPreview(null);
+        });
+    }, 150);
+    return () => {
+      control.abort();
+      window.clearTimeout(timer);
+    };
+  }, [draftField, draftValue]);
 
   const flagged = medications.reduce((sum, item) => sum + flaggedFields(item).length, 0);
   const ruleFlags = detail.findings.flag_count;
@@ -124,7 +173,10 @@ export function ReviewColumn({
     <aside className="review">
       {failure ? <div className="banner bad">Not saved: {failure}</div> : null}
 
-      <section className="todo" aria-live="polite">
+      <section
+        className={flagged > 0 ? "todo attention" : waiting === 0 ? "todo finished" : "todo"}
+        aria-live="polite"
+      >
         {!canReview ? (
           <>
             <h3>You can read this packet</h3>
@@ -282,6 +334,7 @@ export function ReviewColumn({
                             <input
                               autoFocus
                               aria-label={`${label} for ${name}`}
+                              aria-describedby="draft-hint"
                               value={draft.value}
                               onChange={(event) => setDraft({ ...draft, value: event.target.value })}
                               onKeyDown={(event) => {
@@ -295,7 +348,13 @@ export function ReviewColumn({
                             <button type="button" className="btn" onClick={() => setDraft(null)}>
                               Cancel
                             </button>
-                            <span className="hint">Press Enter to save or Esc to cancel.</span>
+                            <span className="hint" id="draft-hint">
+                              <span aria-live="polite">{previewLine(field, draft.value, preview)}</span>
+                              {field === "start_date"
+                                ? "Write the month first, like 3/14/2024 or March 14, 2024. "
+                                : ""}
+                              Press Enter to save or Esc to cancel.
+                            </span>
                           </div>
                         ) : (
                           <>
@@ -491,8 +550,10 @@ function formatAudit(event: AuditEvent, medications: Medication[]): string {
   if (event.action === "reset") return `${who} started over`;
   if (event.action === "route") return `${who} routed the packet (${event.new_value || "no status"})`;
   const medication = medications.find((item) => item.id === event.medication_id);
-  const name =
-    medication?.medication_name.normalized || medication?.medication_name.raw || "a medication";
+  const name = medication
+    ? fieldText("medication_name", medication.medication_name.raw, medication.medication_name.normalized) ||
+      "a medication"
+    : "a medication";
   const label = (event.field && FIELD_LABELS[event.field]) || "value";
   const target = event.field === "medication_name" ? `the name of ${name}` : `the ${label.toLowerCase()} of ${name}`;
   const show = (value: string | null) =>

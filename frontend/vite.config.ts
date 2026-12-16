@@ -11,5 +11,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    // Lets a test read the stylesheet as text.
+    css: true,
   },
 });

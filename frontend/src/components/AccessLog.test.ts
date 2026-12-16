@@ -14,4 +14,11 @@ describe("describeAccess", () => {
       "adjuster was refused (review)",
     );
   });
+  it("tells a copied list from a downloaded one", () => {
+    const entry = { ...base, user: "nurse", case_id: "case-a", detail: "pharmacy" };
+    expect(describeAccess({ ...entry, action: "copy" })).toBe("nurse copied the pharmacy list for case-a");
+    expect(describeAccess({ ...entry, action: "export" })).toBe(
+      "nurse downloaded the pharmacy list for case-a",
+    );
+  });
 });
