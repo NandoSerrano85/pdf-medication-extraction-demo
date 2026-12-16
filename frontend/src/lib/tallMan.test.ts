@@ -32,5 +32,31 @@ describe("tallMan", () => {
 
   it("does not match part of a longer word", () => {
     expect(tallMan("quinines")).toBe("quinines");
+    expect(tallMan("nonprednisone")).toBe("nonprednisone");
+    expect(tallMan("prednisoneé")).toBe("prednisoneé");
+  });
+
+  it("keeps salt forms, release forms and strengths as written", () => {
+    expect(tallMan("metoprolol succinate 25 mg")).toBe("metoprolol succinate 25 mg");
+    expect(tallMan("hydroxyzine pamoate 25 mg")).toBe("hydrOXYzine pamoate 25 mg");
+    expect(tallMan("hydroxyzine HCl 25 mg")).toBe("hydrOXYzine HCl 25 mg");
+    expect(tallMan("metformin ER 1,000 mg")).toBe("metFORMIN ER 1,000 mg");
+    expect(tallMan("morphine sulfate 15 mg")).toBe("morphine sulfate 15 mg");
+  });
+
+  it("still finds a name with a strength or punctuation typed against it", () => {
+    expect(tallMan("prednisone5mg")).toBe("predniSONE5mg");
+    expect(tallMan("(tramadol), trazodone.")).toBe("(traMADol), traZODone.");
+  });
+
+  it("handles each half of a combination, and a hyphenated brand before its halves", () => {
+    expect(tallMan("glipizide-metformin 5-500 mg")).toBe("glipiZIDE-metFORMIN 5-500 mg");
+    expect(tallMan("hydrocodone/acetaminophen")).toBe("HYDROcodone/acetaminophen");
+    expect(tallMan("depo-medrol 40 mg")).toBe("DEPO-Medrol 40 mg");
+    expect(tallMan("solu-cortef")).toBe("Solu-CORTEF");
+  });
+
+  it("has no name with a space in it, so no longer match can be missed", () => {
+    for (const shown of TALL_MAN.values()) expect(shown).toMatch(/^[A-Za-z]+(-[A-Za-z]+)?$/);
   });
 });

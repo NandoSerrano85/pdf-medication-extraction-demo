@@ -53,9 +53,15 @@ export const TALL_MAN: ReadonlyMap<string, string> = new Map(
 );
 
 // Rewrites every listed name in a piece of text. Other words are left alone.
-// A hyphenated brand such as SOLU-Medrol is tried whole before its parts.
+//
+// Only a whole word is ever matched. A word is a run of letters, in any
+// alphabet, so a listed name inside a longer word is not touched, while a
+// name with a salt or a strength after it ("hydroxyzine pamoate 25 mg") or a
+// strength typed against it ("prednisone5mg") still is. No name on the lists
+// has a space in it. The longest names are hyphenated brands such as
+// SOLU-Medrol, and a hyphenated word is tried whole before its parts.
 export function tallMan(text: string): string {
-  return text.replace(/[A-Za-z]+(?:-[A-Za-z]+)*/g, (word) => {
+  return text.replace(/\p{L}+(?:-\p{L}+)*/gu, (word) => {
     const whole = TALL_MAN.get(word.toLowerCase());
     if (whole) return whole;
     if (!word.includes("-")) return word;

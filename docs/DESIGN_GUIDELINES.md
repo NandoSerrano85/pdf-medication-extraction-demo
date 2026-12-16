@@ -36,7 +36,7 @@ Why: NIST GCR 15-996 asks for "sufficient space between the unit of measure and 
 
 | Color | Job | Never used for |
 |---|---|---|
-| Rosewood `#A36361` | Things you can click: buttons, links, page chips, the selected item | Status |
+| Rosewood `#A36361`, and its darker shade `#874C4A` under white button text | Things you can click: buttons, links, page chips, the selected item | Status |
 | Sand `#EECC8C` | Needs attention | Decoration |
 | Mint `#BDD1C5` | Confirmed or met | Decoration |
 | Clear red `#B3261E` | Errors, "Marked wrong", the one destructive button | Ordinary actions |
@@ -54,7 +54,7 @@ Before this rule, mint and peach were also used as decorative top borders on car
 
 Every text and background pair meets WCAG 2.2 AA (4.5:1 for normal text, 1.4.3). Measured on the rendered screens, not on the token list.
 
-One thing to know: NIST GCR 15-996 recommends a stricter 6:1 (principle 263). White on the rosewood button is 4.65:1, which passes WCAG AA and falls short of that recommendation. See "Open question" below.
+Buttons go further. NIST GCR 15-996 recommends at least 6:1 (principle 263). White on rosewood itself is 4.65:1, so buttons with white text use the darker shade `#874C4A` (`--action` in the stylesheet), which gives 6.6:1. Rosewood stays for rings, frames and borders, where no text sits on it.
 
 ### 6. A value and its place on the page stay together
 
@@ -74,7 +74,9 @@ A medication held back from a hand-off list has a button that opens the exact va
 
 ### 9. Anything that leaves the screen is recorded and confirmed
 
-A download and a copy both reach the access log. A line under the buttons keeps saying what was taken, for whom, when, and what was left out.
+A download and a copy both reach the access log. A copy is logged first, and if the log entry cannot be saved nothing is copied. A line under the buttons keeps saying what was taken, for whom, when, and what was left out.
+
+Text a person types is sent in a request body, never in a URL, so it does not end up in a server or proxy log.
 
 ## What is checked automatically
 
@@ -83,17 +85,18 @@ A download and a copy both reach the access log. A line under the buttons keeps 
 - sets any text below 14px,
 - changes the case of text (`text-transform`),
 - cuts text off with an ellipsis (`text-overflow`),
-- stops using equal-width digits.
+- stops using equal-width digits,
+- puts white button text on a color with less than 6:1 contrast.
 
 `frontend/src/lib/tallMan.test.ts` checks the size of the tall man list and that an entry only ever changes the case of a name, never its letters.
 
 Contrast, target size (24px, WCAG 2.5.8) and sideways scrolling were measured in a browser on all three screens at 1366 by 768 and at phone width. Those are not in the test run.
 
-## Open question: the action color
+## A note on the action color
 
-Rosewood is a muted red, and red is also the error color. No source that was checked says an action button must not be red-toned. The nearest guidance is the rule above about keeping alarm colors for alarms. The two are told apart today by saturation and by where they appear: the clear red is only on error text, "Marked wrong", and the one "Yes, start over" button.
+Rosewood is a muted red, and red is also the error color. No source that was checked says an action button must not be red-toned. The nearest guidance is the rule above about keeping alarm colors for alarms. The two are told apart by saturation and by where they appear: the clear red is only on error text, "Marked wrong", and the one "Yes, start over" button.
 
-If this ever causes hesitation in use, the change is three lines. Every action color comes from `--accent`, `--accent-deep` and `--accent-soft` at the top of `frontend/src/styles.css`. Using the darker `--accent-deep` value (`#874C4A`) for buttons would also lift white button text to about 6.6:1.
+If this ever causes hesitation in use, the button color is two values, `--action` and `--action-hover`, at the top of `frontend/src/styles.css`.
 
 ## Sources
 

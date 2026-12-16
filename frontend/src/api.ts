@@ -100,8 +100,8 @@ export async function resetCase(caseId: string): Promise<CaseDetail> {
   return read<CaseDetail>(await fetch(`/api/cases/${caseId}/reset`, { method: "POST" }));
 }
 
-// Tells the server a hand-off list was copied, so it reaches the access log
-// the same way a download does.
+// Tells the server a hand-off list is being copied, so it reaches the access
+// log the same way a download does. Called before the text is copied.
 export async function logHandoffCopy(caseId: string, recipient: string): Promise<void> {
   await read<{ ok: boolean }>(
     await fetch(`/api/cases/${caseId}/handoff/${recipient}/copied`, { method: "POST" }),
@@ -109,11 +109,21 @@ export async function logHandoffCopy(caseId: string, recipient: string): Promise
 }
 
 // What a typed value would be saved as. Null means it is not recognized and
-// would be kept exactly as typed.
-export async function previewValue(field: FieldKey, value: string): Promise<string | null> {
-  const params = new URLSearchParams({ field, value });
+// would be kept exactly as typed. The text goes in the body, not the URL, so
+// it is not written to a server or proxy log. The signal cancels a request
+// whose answer is no longer wanted.
+export async function previewValue(
+  field: FieldKey,
+  value: string,
+  signal?: AbortSignal,
+): Promise<string | null> {
   const body = await read<{ normalized: string | null }>(
-    await fetch(`/api/normalize?${params.toString()}`),
+    await fetch("/api/normalize", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ field, value }),
+      signal,
+    }),
   );
   return body.normalized;
 }

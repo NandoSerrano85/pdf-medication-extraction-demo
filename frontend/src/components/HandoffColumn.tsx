@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { handoffCsvUrl, logHandoffCopy } from "../api";
-import { exportLine, handoffText, readyLine, valueText } from "../lib/handoff";
+import { copyLogged, exportLine, handoffText, readyLine, valueText } from "../lib/handoff";
+import type { CopyResult } from "../lib/handoff";
 import { tallMan } from "../lib/tallMan";
 import type { CaseDetail, FieldKey, HandoffPacket, Medication } from "../types";
 
@@ -62,21 +63,22 @@ function Packet({
   // What was last taken off this screen, and when. It stays until the case
   // changes, so "did I already send this?" has an answer on the screen.
   const [taken, setTaken] = useState<string | null>(null);
-  const [copyFailed, setCopyFailed] = useState(false);
+  const [copyFailed, setCopyFailed] = useState<CopyResult | null>(null);
+  const [copying, setCopying] = useState(false);
   const [name, ...rest] = packet.fields;
   const nothingReady = packet.ready.length === 0;
 
+  // The access log entry is saved first. Without it nothing is copied.
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(handoffText(packet, title));
-    } catch {
-      setCopyFailed(true);
-      return;
-    }
-    setCopyFailed(false);
-    setTaken(exportLine("Copied", packet, new Date()));
-    // Best effort. The text is already on the clipboard either way.
-    logHandoffCopy(caseId, packet.id).catch(() => undefined);
+    setCopying(true);
+    const result = await copyLogged(
+      handoffText(packet, title),
+      () => logHandoffCopy(caseId, packet.id),
+      navigator.clipboard,
+    );
+    setCopying(false);
+    setCopyFailed(result === "copied" ? null : result);
+    if (result === "copied") setTaken(exportLine("Copied", packet, new Date()));
   }
 
   return (
@@ -196,12 +198,16 @@ function Packet({
             Download for the {packet.label.toLowerCase()}
           </a>
         )}
-        <button type="button" className="btn" disabled={nothingReady} onClick={copy}>
+        <button type="button" className="btn" disabled={nothingReady || copying} onClick={copy}>
           Copy as text
         </button>
       </div>
       <div role="status">
-        {copyFailed ? (
+        {copyFailed === "not_logged" ? (
+          <div className="reasons">
+            Nothing was copied, because the copy could not be written to the access log. Try again.
+          </div>
+        ) : copyFailed === "blocked" ? (
           <div className="reasons">Your browser blocked copying. Use Download instead.</div>
         ) : taken ? (
           <p className="taken">✓ {taken}</p>

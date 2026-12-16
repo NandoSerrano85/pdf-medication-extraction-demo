@@ -66,6 +66,11 @@ class DecisionBody(BaseModel):
     page: int | None = None
 
 
+class NormalizeBody(BaseModel):
+    field: FieldName
+    value: str = Field(default="", max_length=_MAX_TEXT)
+
+
 class RouteBody(BaseModel):
     status: str = Field(pattern="^(clinical_review|ready)$")
     note: str = Field(default="", max_length=_MAX_TEXT)
@@ -462,7 +467,8 @@ def create_app(
     @app.post("/api/cases/{case_id}/handoff/{recipient}/copied")
     def handoff_copied(case_id: str, recipient: str, user: User = can_view) -> dict:
         # "Copy as text" leaves the screen just like a download does, so it
-        # reaches the access log too. The browser calls this after copying.
+        # reaches the access log too. The browser calls this first and only
+        # puts the text on the clipboard once this has answered.
         _check_id(case_id)
         if recipient not in RECIPIENTS:
             raise HTTPException(status_code=404, detail="Unknown recipient")
@@ -478,16 +484,13 @@ def create_app(
         )
         return {"ok": True}
 
-    @app.get("/api/normalize")
-    def normalize_preview(
-        field: FieldName,
-        value: str = Query("", max_length=_MAX_TEXT),
-        user: User = can_review,
-    ) -> dict:
+    @app.post("/api/normalize")
+    def normalize_preview(body: NormalizeBody, user: User = can_review) -> dict:
         # What a typed value would be saved as, so the reviewer sees it before
-        # saving. The same function the save itself uses.
+        # saving. The same function the save itself uses. A POST, so the typed
+        # text travels in the body and never lands in a URL or a server log.
         del user
-        return {"normalized": normalize_field(field, value)}
+        return {"normalized": normalize_field(body.field, body.value)}
 
     dist = (root or repo_root()) / "frontend" / "dist"
     if dist.is_dir():

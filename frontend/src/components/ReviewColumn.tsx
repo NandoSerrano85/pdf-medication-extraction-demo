@@ -104,6 +104,8 @@ export function ReviewColumn({
 
   // Ask the server how the typed text would be saved, a moment after the
   // typing stops. The save uses the same function, so the two cannot disagree.
+  // Each keystroke cancels the request before it, and previewLine only shows
+  // an answer that is for the text in the box, so an old answer never shows.
   const draftField = draft?.field;
   const draftValue = draft?.value.trim() || "";
   useEffect(() => {
@@ -111,18 +113,18 @@ export function ReviewColumn({
       setPreview(null);
       return;
     }
-    let cancel = false;
+    const control = new AbortController();
     const timer = window.setTimeout(() => {
-      previewValue(draftField, draftValue)
+      previewValue(draftField, draftValue, control.signal)
         .then((normalized) => {
-          if (!cancel) setPreview({ value: draftValue, normalized });
+          if (!control.signal.aborted) setPreview({ value: draftValue, normalized });
         })
         .catch(() => {
-          if (!cancel) setPreview(null);
+          if (!control.signal.aborted) setPreview(null);
         });
-    }, 250);
+    }, 150);
     return () => {
-      cancel = true;
+      control.abort();
       window.clearTimeout(timer);
     };
   }, [draftField, draftValue]);

@@ -6,9 +6,11 @@
      shades of the same hues, picked for at least 4.5:1 contrast.
 
      Each color has one job (docs/DESIGN_GUIDELINES.md). Sand, mint and the
-     clear red are status colors and are not used for decoration. To try a
-     different action color, change the three --accent values and nothing
-     else. */
+     clear red are status colors and are not used for decoration.
+
+     Buttons with white text use --action, a darker shade of rosewood, so the
+     label has 6.6:1 contrast. Rosewood itself gives white text only 4.65:1.
+     It stays for rings, frames and borders, where no text sits on it. */
   --ink: #2b2625;
   --muted: #665a57;
   --line: #e7d8cf;
@@ -21,6 +23,8 @@
   --sidebar-active: #bdd1c5;
   --accent: #a36361;
   --accent-deep: #874c4a;
+  --action: #874c4a;
+  --action-hover: #6e3c3a;
   --accent-soft: #f7e7e3;
   --rose-mid: #d3a29d;
   --peach: #e8b298;
@@ -226,8 +230,8 @@ button:focus-visible, input:focus-visible {
 
 .btn { font-size: 0.92rem; }
 .btn:disabled { opacity: 0.5; cursor: default; }
-.btn.primary { background: var(--accent); color: white; border-color: var(--accent); font-weight: 600; }
-.btn.primary:hover:not(:disabled) { background: var(--accent-deep); }
+.btn.primary { background: var(--action); color: white; border-color: var(--action); font-weight: 600; }
+.btn.primary:hover:not(:disabled) { background: var(--action-hover); border-color: var(--action-hover); }
 .btn.big { width: 100%; min-height: 48px; font-size: 1.02rem; }
 .btn.quiet { border-color: transparent; background: transparent; color: var(--accent-deep); text-decoration: underline; }
 .btn.danger { background: var(--rose); border-color: var(--rose); color: white; font-weight: 600; }
@@ -427,9 +431,9 @@ button:focus-visible, input:focus-visible {
 .login label { display: grid; gap: 4px; font-size: 0.875rem; color: var(--muted); }
 .login input { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; color: var(--ink); }
 .login button.primary {
-  background: var(--accent);
+  background: var(--action);
   color: white;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--action);
   border-radius: 8px;
   padding: 9px 12px;
   font-weight: 600;
@@ -454,7 +458,7 @@ button:focus-visible, input:focus-visible {
   min-height: 36px;
   font-size: 0.88rem;
 }
-.screens button.active { background: var(--accent); border-color: var(--accent); color: white; }
+.screens button.active { background: var(--action); border-color: var(--action); color: white; }
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
 .tiles div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
 .tiles div.warn { background: var(--amber-soft); border-color: transparent; color: var(--amber); }

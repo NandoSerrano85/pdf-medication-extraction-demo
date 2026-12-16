@@ -219,7 +219,7 @@ def test_preview_matches_what_a_save_stores(tmp_path):
     client = _client(tmp_path, user="nurse")
 
     def preview(field: str, value: str):
-        response = client.get("/api/normalize", params={"field": field, "value": value})
+        response = client.post("/api/normalize", json={"field": field, "value": value})
         assert response.status_code == 200
         return response.json()["normalized"]
 
@@ -242,9 +242,11 @@ def test_preview_matches_what_a_save_stores(tmp_path):
         "start_date", "3/4/2024"
     )
 
-    assert client.get("/api/normalize", params={"field": "color", "value": "x"}).status_code == 422
-    too_long = client.get("/api/normalize", params={"field": "dose", "value": "9" * 501})
+    assert client.post("/api/normalize", json={"field": "color", "value": "x"}).status_code == 422
+    too_long = client.post("/api/normalize", json={"field": "dose", "value": "9" * 501})
     assert too_long.status_code == 422
+    # The typed text must not travel in the URL, where server logs would keep it.
+    assert client.get("/api/normalize", params={"field": "dose", "value": "1"}).status_code == 405
     # Only a role that can change values may ask.
     adjuster = _client(tmp_path, user="adjuster")
-    assert adjuster.get("/api/normalize", params={"field": "dose", "value": "1"}).status_code == 403
+    assert adjuster.post("/api/normalize", json={"field": "dose", "value": "1"}).status_code == 403

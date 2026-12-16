@@ -39,6 +39,46 @@ export function handoffText(packet: HandoffPacket, title: string): string {
   return lines.join("\n");
 }
 
+// The clipboard calls this needs. navigator.clipboard in a browser.
+export interface ClipboardLike {
+  writeText(text: string): Promise<void>;
+  write?(items: ClipboardItem[]): Promise<void>;
+}
+
+export type CopyResult = "copied" | "not_logged" | "blocked";
+
+// Copies text only after the copy has been written to the access log. If
+// the log entry cannot be saved, nothing reaches the clipboard.
+//
+// Where the browser allows it, the copy is started inside the click and
+// handed its text once the log entry is saved. Safari refuses a copy that
+// starts after a wait, so waiting first and copying second would fail there.
+export async function copyLogged(
+  text: string,
+  log: () => Promise<void>,
+  clipboard: ClipboardLike,
+): Promise<CopyResult> {
+  const recorded = log();
+  try {
+    if (clipboard.write && typeof ClipboardItem !== "undefined") {
+      const body = recorded.then(() => new Blob([text], { type: "text/plain" }));
+      // Reported below. This only stops a second, unhandled report.
+      body.catch(() => undefined);
+      await clipboard.write([new ClipboardItem({ "text/plain": body })]);
+    } else {
+      await recorded;
+      await clipboard.writeText(text);
+    }
+    return "copied";
+  } catch {
+    const logged = await recorded.then(
+      () => true,
+      () => false,
+    );
+    return logged ? "blocked" : "not_logged";
+  }
+}
+
 // "Copied 3 medications at 2:14 PM. 1 held back was not included."
 export function exportLine(how: "Copied" | "Downloaded", packet: HandoffPacket, when: Date): string {
   const count = packet.ready.length;

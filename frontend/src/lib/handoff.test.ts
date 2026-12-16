@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { HandoffPacket } from "../types";
-import { exportLine, handoffText, readyLine, valueText } from "./handoff";
+import { copyLogged, exportLine, handoffText, readyLine, valueText } from "./handoff";
 
 const packet: HandoffPacket = {
   id: "insurance",
@@ -85,5 +85,51 @@ describe("tall man letters in a hand-off", () => {
       "Case",
     );
     expect(copy).toContain("1. traMADol");
+  });
+});
+
+describe("copyLogged", () => {
+  function clipboard(fail = false) {
+    const written: string[] = [];
+    return {
+      written,
+      writeText: async (text: string) => {
+        if (fail) throw new Error("blocked");
+        written.push(text);
+      },
+    };
+  }
+
+  it("writes the access log entry before anything reaches the clipboard", async () => {
+    const board = clipboard();
+    const order: string[] = [];
+    const result = await copyLogged(
+      "list",
+      async () => {
+        order.push(`log, clipboard holds ${board.written.length}`);
+      },
+      board,
+    );
+    expect(result).toBe("copied");
+    expect(order).toEqual(["log, clipboard holds 0"]);
+    expect(board.written).toEqual(["list"]);
+  });
+
+  it("copies nothing when the log entry cannot be saved", async () => {
+    const board = clipboard();
+    const result = await copyLogged(
+      "list",
+      async () => {
+        throw new Error("offline");
+      },
+      board,
+    );
+    expect(result).toBe("not_logged");
+    expect(board.written).toEqual([]);
+  });
+
+  it("says so when the log was saved but the browser refused the copy", async () => {
+    const result = await copyLogged("list", async () => undefined, clipboard(true));
+    expect(result).toBe("blocked");
   });
 });
