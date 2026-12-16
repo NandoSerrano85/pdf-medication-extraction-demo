@@ -76,7 +76,7 @@ A medication held back from a hand-off list has a button that opens the exact va
 
 A download and a copy both reach the access log. A copy is logged first, and if the log entry cannot be saved nothing is copied. A line under the buttons keeps saying what was taken, for whom, when, and what was left out.
 
-Text a person types is sent in a request body, never in a URL, so it does not end up in a server or proxy log.
+Text a person types, and text copied from the document to find it on the page, is sent in a request body, never in a URL, so it does not end up in a server or proxy log.
 
 ## What is checked automatically
 

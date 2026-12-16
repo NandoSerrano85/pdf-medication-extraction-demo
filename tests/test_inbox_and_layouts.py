@@ -85,7 +85,7 @@ def test_inbox_case_appears_in_the_review_api_once_extracted(tmp_path):
     assert detail["extraction"]["medications"][0]["dose"]["normalized"] == "10 mg"
     page = client.get("/api/cases/dropped-case/pages/1.png")
     assert page.status_code == 200 and page.content[:4] == b"\x89PNG"
-    located = client.get("/api/cases/dropped-case/locate", params={"page": 1, "q": "Lisinopril"})
+    located = client.post("/api/cases/dropped-case/locate", json={"page": 1, "text": "Lisinopril"})
     assert located.json()["rects"]
 
 

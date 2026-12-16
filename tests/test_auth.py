@@ -17,7 +17,6 @@ PROTECTED_GETS = [
     "/api/cases",
     "/api/cases/mini-case",
     "/api/cases/mini-case/pages/1.png",
-    "/api/cases/mini-case/locate?page=1&q=Lisinopril",
     "/api/rules",
     "/api/me",
     "/api/access-log",
@@ -62,6 +61,8 @@ def test_everything_but_health_needs_a_session(tmp_path):
     for path in PROTECTED_GETS:
         assert client.get(path).status_code == 401, path
     assert client.post("/api/cases/mini-case/reset").status_code == 401
+    located = client.post("/api/cases/mini-case/locate", json={"page": 1, "text": "Lisinopril"})
+    assert located.status_code == 401
     decision = client.post(
         "/api/cases/mini-case/decisions",
         json={"medication_id": "x", "field": "dose", "action": "approve"},

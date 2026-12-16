@@ -146,9 +146,34 @@ def test_bad_case_id_is_rejected(tmp_path):
 
 def test_locate_returns_a_box(tmp_path):
     client = _client(tmp_path)
-    located = client.get("/api/cases/mini-case/locate", params={"page": 1, "q": "Lisinopril 10 mg"})
+    located = client.post(
+        "/api/cases/mini-case/locate", json={"page": 1, "text": "Lisinopril 10 mg"}
+    )
     assert located.status_code == 200
+    assert located.json()["page"] == 1
     assert located.json()["rects"]
+    # The text is copied from the document. It must travel in the body, not
+    # the URL, where server and proxy logs would keep it.
+    assert located.request.url.path == "/api/cases/mini-case/locate"
+    assert not located.request.url.query
+    assert "Lisinopril" not in str(located.request.url)
+
+
+def test_locate_refuses_text_in_the_url(tmp_path):
+    client = _client(tmp_path)
+    old_style = client.get(
+        "/api/cases/mini-case/locate", params={"page": 1, "q": "Lisinopril 10 mg"}
+    )
+    assert old_style.status_code == 405
+    # A POST that still puts the text in the query string finds nothing to
+    # search for: the query string is not read at all.
+    ignored = client.post("/api/cases/mini-case/locate?page=1&q=Lisinopril", json={})
+    assert ignored.status_code == 422
+    # Any signed-in role may look, as before.
+    for user in ("adjuster", "admin"):
+        other = _client(tmp_path, user=user)
+        seen = other.post("/api/cases/mini-case/locate", json={"page": 1, "text": "Lisinopril"})
+        assert seen.status_code == 200, user
     png = client.get("/api/cases/mini-case/pages/1.png")
     assert png.status_code == 200
     assert png.headers["content-type"] == "image/png"
