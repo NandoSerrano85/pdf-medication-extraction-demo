@@ -61,10 +61,16 @@ export function handoffCsvUrl(caseId: string, recipient: string): string {
   return `/api/cases/${caseId}/handoff/${recipient}.csv`;
 }
 
-export async function locate(caseId: string, page: number, query: string): Promise<Rect[]> {
-  const params = new URLSearchParams({ page: String(page), q: query });
+// Where a piece of source text sits on a page. The text is copied from the
+// document, so it goes in the body, not the URL, and is not written to a
+// server or proxy log.
+export async function locate(caseId: string, page: number, text: string): Promise<Rect[]> {
   const body = await read<{ rects: Rect[] }>(
-    await fetch(`/api/cases/${caseId}/locate?${params.toString()}`),
+    await fetch(`/api/cases/${caseId}/locate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ page, text }),
+    }),
   );
   return body.rects;
 }

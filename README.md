@@ -316,7 +316,8 @@ This is access control for a demo. The limitations section lists what it leaves 
 
 - Review, extraction, and OCR files are written to a temp file and renamed, so a read during a save never sees half a file.
 - A damaged line in the audit log is skipped. It does not stop a case from loading.
-- Edit values and highlight queries are capped at 500 characters. Longer input gets a 422. A page outside the document gets a 404.
+- Edit values and highlight lookups are capped at 500 characters. Longer input gets a 422. A page outside the document gets a 404.
+- A highlight lookup is `POST /api/cases/{case_id}/locate` with the page and the source text in the request body, so text from the document never appears in a URL or a server log. A `GET` is refused.
 - A failed save shows a message in the review column. A save that returns after you switched cases is ignored.
 
 With 48 signed-in clients at once mixing page renders, highlight lookups, saves, and reads, 3,024 requests returned no errors at about 190 requests per second, and each view was written to the access log. That is one run on one development container, not a capacity figure.

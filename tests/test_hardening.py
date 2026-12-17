@@ -78,8 +78,8 @@ def test_a_torn_audit_line_does_not_break_the_case(tmp_path):
 def test_locate_rejects_pages_outside_the_document(tmp_path):
     client = _client(tmp_path)
     for page in (0, 999):
-        response = client.get(
-            "/api/cases/mini-case/locate", params={"page": page, "q": "Lisinopril"}
+        response = client.post(
+            "/api/cases/mini-case/locate", json={"page": page, "text": "Lisinopril"}
         )
         assert response.status_code == 404
 
@@ -92,8 +92,10 @@ def test_oversized_inputs_are_rejected(tmp_path):
         json={"medication_id": med_id, "field": "dose", "action": "edit", "value": "1" * 5000},
     )
     assert edit.status_code == 422
-    locate = client.get("/api/cases/mini-case/locate", params={"page": 1, "q": "x" * 5000})
+    locate = client.post("/api/cases/mini-case/locate", json={"page": 1, "text": "x" * 501})
     assert locate.status_code == 422
+    at_the_cap = client.post("/api/cases/mini-case/locate", json={"page": 1, "text": "x" * 500})
+    assert at_the_cap.status_code == 200
 
 
 @pytest.mark.parametrize("stop_reason", ["max_tokens", "refusal"])

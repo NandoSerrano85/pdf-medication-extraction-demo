@@ -13,7 +13,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from fastapi import Cookie, Depends, FastAPI, HTTPException, Query
+from fastapi import Cookie, Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
@@ -69,6 +69,11 @@ class DecisionBody(BaseModel):
 class NormalizeBody(BaseModel):
     field: FieldName
     value: str = Field(default="", max_length=_MAX_TEXT)
+
+
+class LocateBody(BaseModel):
+    page: int
+    text: str = Field(default="", max_length=_MAX_TEXT)
 
 
 class RouteBody(BaseModel):
@@ -309,23 +314,22 @@ def create_app(
             headers={"Cache-Control": "private, no-store"},
         )
 
-    @app.get("/api/cases/{case_id}/locate")
-    def locate(
-        case_id: str,
-        page: int,
-        q: str = Query("", max_length=_MAX_TEXT),
-        user: User = can_view,
-    ) -> dict:
+    @app.post("/api/cases/{case_id}/locate")
+    def locate(case_id: str, body: LocateBody, user: User = can_view) -> dict:
+        # Where a piece of source text sits on a page. A POST, so the text
+        # copied from the document travels in the body and never lands in a
+        # URL or a server log. It reads only; nothing is stored.
         del user
         _check_id(case_id)
+        page, text = body.page, body.text
         pdf = _pdf_for(app.state.samples, app.state.inbox, case_id)
         _check_page(case_id, page, app.state.outputs)
         kind = _page_kind(case_id, page, app.state.outputs)
         if kind == "ocr":
-            rects = _cached_ocr_rects(case_id, page, q, app.state.outputs)
+            rects = _cached_ocr_rects(case_id, page, text, app.state.outputs)
         else:
             try:
-                rects = text_search_rects(pdf, page, q)
+                rects = text_search_rects(pdf, page, text)
             except (IndexError, ValueError) as exc:
                 raise HTTPException(status_code=404, detail="Page not found") from exc
         return {"page": page, "rects": rects}
