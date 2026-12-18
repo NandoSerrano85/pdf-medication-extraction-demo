@@ -164,6 +164,38 @@ Read the three rows together:
 
 The held-out row is the honest estimate of the offline parser on a layout nobody prepared it for, and one packet is a small sample. Each new layout needs a new rule. This is the part of the pipeline the live model path exists for, and that path has not been run in this repository.
 
+## Eval gate
+
+The eval says how good the reader is. The eval gate stops a pull request that makes it worse. It is a medical version of the author's `eval-gate` harness: the same paired comparison and statistics, with graders for a medication list and one rule that harness does not have.
+
+On every pull request, `.github/workflows/eval-gate.yml` reads the sample packets twice, once with the change and once with the code on the base branch, grades both on the same labels, posts the difference as a comment, and fails the check when the gate blocks. `make gate` does the same on your machine against `origin/main`.
+
+Every labeled medication becomes six yes/no checks: was it found, and are the dose, frequency, start date, prescriber and page right. Each packet adds one more: were any medications reported that are not in the labels. That is 279 checks on the nine packets. A check that is not right is one of two things, and the gate keeps them apart:
+
+- **Left blank.** The reader found nothing and a person is asked.
+- **Wrong.** The reader reported a value that is not the labeled one, a value where the label has none, or a medication that is not there.
+
+The gate blocks when any of these holds. The thresholds are in `config/evalgate.toml`.
+
+| Rule | Setting | Why |
+| --- | --- | --- |
+| Share of checks right is below the floor | 85% | A fixed bar that does not depend on history |
+| The share fell by more than the allowed drop | 2 points | About five checks. A real loss this small rarely reaches significance |
+| It fell by less, and the exact McNemar test gives p below alpha | 0.05 | Catches a small, one-sided loss on a larger set |
+| A dose, a frequency or a made-up medication is newly wrong | none allowed | Fixing ten rows does not pay for one new wrong dose |
+
+The last rule is the medical one. A dose that goes from right to blank costs a reviewer a minute and only counts toward the drop. A dose that goes from right, or blank, to a different number blocks on its own. A newly wrong start date, prescriber or page is listed as a note and counts toward the drop.
+
+Today the offline reader gets 256 of the 279 checks right (91.8%, 95% interval 87.9% to 94.4%): 22 left blank and 1 wrong (a prescriber in the holdout packet). `tests/test_evalgate.py` runs a trial change that reads every "twice daily" as "once daily" through the same script the workflow runs, and the gate blocks it.
+
+What keeps the gate honest:
+
+- **The policy is read from the base branch**, so a pull request cannot loosen the threshold it is judged by. Changing a threshold is its own pull request.
+- **Both runs read the same packets and are graded on the same labels**, the pull request's. A new packet or a corrected label never looks like a change in the reader.
+- **The labels must already be in the reader's standard wording.** The grader normalizes labels with the same code as the reader, so a normalizer bug would bend both sides alike. A label that changes when normalized stops the gate with an error.
+
+Limits. The grading code itself comes from the pull request, so a change to `evalgate.py` or `evalscore.py` needs a person's eye. The gate covers the synthetic packets in this repository only, which were written by the same people as the parser. 279 checks support "it got worse", not "it got one point better".
+
 ## Medication rules
 
 `config/clinical_rules.yaml` holds five written rules. `python -m medextract rules` (or `make rules`) applies them to every extracted case, and each extraction also writes `outputs/<case>/findings.json`.
@@ -325,6 +357,7 @@ With 48 signed-in clients at once mixing page renders, highlight lookups, saves,
 ## Tests and CI
 
 ```bash
+make gate      # eval gate: this checkout against origin/main
 make rules     # apply the written medication rules
 make test      # pytest
 make lint      # ruff
@@ -334,7 +367,9 @@ npm --prefix frontend test
 
 `tests/test_clinical_rules.py` covers each rule type, the page evidence on every finding, and the three flags above. `tests/test_inbox_and_layouts.py` covers the folder drop, the new layout rules, and the separately scored sets. `tests/test_adjuster.py` covers the request details, routing, and who may route. `tests/test_handoff.py` covers which fields each recipient gets, what is held back and why, the two downloads, the access log line for a download or a copy, and that the saved-as preview matches what a save stores. `tests/test_auth.py` covers sign-in, lockout, session expiry and tampering, what each role is refused, and the access log. `tests/test_hardening.py` covers concurrent saves and reads, oversized and out-of-range input, a damaged audit line, and a cut-off or refused model reply. The live providers are tested with stubbed clients. No test calls a real API.
 
-GitHub Actions (`.github/workflows/ci.yml`) installs Tesseract, runs ruff and pytest, runs the offline extract and eval, then typechecks and tests the frontend.
+`tests/test_evalgate.py` covers the eval gate: blank against wrong, each blocking rule, a second made-up medication in one packet, a label the normalizer would change, and a simulated pull request that breaks the reader and loosens the policy in the same change.
+
+A separate workflow (`.github/workflows/eval-gate.yml`) runs the eval gate on every pull request. GitHub Actions (`.github/workflows/ci.yml`) installs Tesseract, runs ruff and pytest, runs the offline extract and eval, then typechecks and tests the frontend.
 
 ## Regenerating the packets
 

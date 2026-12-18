@@ -1,0 +1,16 @@
+# Eval gate policy. Reviewed like code: changing a threshold is a pull request.
+# On a pull request the gate reads this file from the base branch, so a change
+# cannot loosen the threshold it is judged by.
+[gate]
+# Floor on the share of checks the offline reader gets right on the sample packets.
+min_pass_rate = 0.85
+# Largest drop from the base branch (0.02 = 2 points) allowed without blocking.
+max_drop = 0.02
+# A smaller drop still blocks when the paired exact McNemar test gives p below alpha.
+alpha = 0.05
+# The medical rule. A check is "wrong" when the reader reports a value that is not
+# the labeled one, where leaving it blank would have sent it to a person. For these
+# fields a newly wrong check blocks on its own, whatever else the change fixed.
+# extra_medication is a medication reported that is not in the labels.
+safety_fields = ["dose", "frequency", "extra_medication"]
+max_new_wrong = 0
