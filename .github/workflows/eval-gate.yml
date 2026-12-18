@@ -1,0 +1,72 @@
+name: eval-gate
+
+# On every pull request: read the sample packets with this change and with the
+# base branch, post the difference, and fail the check when the gate blocks.
+# Uses the `pull_request` trigger on purpose: it never exposes secrets to code
+# from a fork. Do not switch this to `pull_request_target`.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eval-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write # to post the report as a comment
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the base revision is checked out beside this one
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Tesseract
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
+      - name: Install Python package
+        run: pip install -e .
+
+      - name: Read the packets with both versions and apply the gate
+        id: gate
+        run: |
+          set +e
+          bash scripts/ci_gate.sh "$BASE_SHA"
+          echo "exit_code=$?" >>"$GITHUB_OUTPUT"
+
+      - name: Write the report to the job summary
+        if: always()
+        run: |
+          if [ -f reports/ci/gate/report.md ]; then
+            cat reports/ci/gate/report.md >>"$GITHUB_STEP_SUMMARY"
+          else
+            echo "The gate stopped before writing a report. See the log." >>"$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Post or update the pull request comment
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f reports/ci/gate/report.md ] || exit 0
+          existing=$(gh api "repos/$REPO/issues/$PR_NUMBER/comments?per_page=100" \
+            --jq '.[] | select(.body | startswith("<!-- medextract-eval-gate -->")) | .id' | head -n 1)
+          if [ -n "$existing" ]; then
+            gh api --method PATCH "repos/$REPO/issues/comments/$existing" -F body=@reports/ci/gate/report.md >/dev/null
+          else
+            gh api --method POST "repos/$REPO/issues/$PR_NUMBER/comments" -F body=@reports/ci/gate/report.md >/dev/null
+          fi
+
+      - name: Enforce the gate
+        run: exit "${{ steps.gate.outputs.exit_code }}"

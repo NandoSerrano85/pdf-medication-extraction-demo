@@ -1,4 +1,4 @@
-.PHONY: demo eval rules inbox test lint serve generate typecheck
+.PHONY: demo eval gate rules inbox test lint serve generate typecheck
 
 PYTHON ?= python
 
@@ -8,6 +8,12 @@ demo:
 
 eval:
 	$(PYTHON) -m medextract eval
+
+# Eval gate: compare this checkout's reader with BASE (default origin/main).
+# Exit 1 means the change is blocked.
+BASE ?= origin/main
+gate:
+	PYTHON=$(PYTHON) bash scripts/ci_gate.sh $(BASE)
 
 inbox:
 	$(PYTHON) -m medextract extract --dir data/inbox --provider offline

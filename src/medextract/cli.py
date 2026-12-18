@@ -46,6 +46,28 @@ def main(argv: list[str] | None = None) -> int:
         help="Directory for eval_report.md and eval_report.json (default: reports/)",
     )
 
+    gate_cmd = sub.add_parser(
+        "gate",
+        help="Eval gate: grade the reader on the sample packets and compare with a baseline. "
+        "Exit 0 passed, 1 blocked, 2 error",
+    )
+    gate_cmd.add_argument(
+        "--candidate", default="", help="Folder of extractions to judge (default: outputs/)"
+    )
+    gate_cmd.add_argument(
+        "--baseline",
+        default="",
+        help="Folder of extractions from the code being replaced. Without it only the "
+        "floor is checked",
+    )
+    gate_cmd.add_argument(
+        "--policy", default="", help="Policy file (default: config/evalgate.toml)"
+    )
+    gate_cmd.add_argument("--report", default="", help="Write the Markdown report here")
+    gate_cmd.add_argument(
+        "--checks", default="", help="Write every graded check here, one JSON object per line"
+    )
+
     rules_cmd = sub.add_parser(
         "rules", help="Apply the written medication rules to extracted cases"
     )
@@ -63,6 +85,8 @@ def main(argv: list[str] | None = None) -> int:
             return _extract(args)
         if args.command == "eval":
             return _eval(args)
+        if args.command == "gate":
+            return _gate(args)
         if args.command == "rules":
             return _rules(args)
         if args.command == "hash-password":
@@ -137,6 +161,36 @@ def _eval(args: argparse.Namespace) -> int:
     print(f"wrote {markdown}")
     print(f"wrote {payload}")
     return 0
+
+
+def _gate(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from medextract.evalgate import (
+        GateError,
+        decide,
+        grade_outputs,
+        load_policy,
+        render_report,
+        write_checks,
+    )
+
+    try:
+        policy = load_policy(Path(args.policy) if args.policy else None)
+        candidate = grade_outputs(Path(args.candidate) if args.candidate else None)
+        baseline = grade_outputs(Path(args.baseline)) if args.baseline else None
+        decision = decide(candidate, baseline, policy)
+    except (GateError, FileNotFoundError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    report = render_report(decision, candidate, baseline)
+    if args.report:
+        Path(args.report).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.report).write_text(report, encoding="utf-8")
+    if args.checks:
+        write_checks(candidate, Path(args.checks))
+    print(report)
+    return 0 if decision.passed else 1
 
 
 def _rules(args: argparse.Namespace) -> int:
