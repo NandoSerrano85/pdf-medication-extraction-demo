@@ -37,12 +37,30 @@ def test_provider_auto_is_offline_without_keys(monkeypatch):
 def test_anthropic_wins_when_both_keys_exist(monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
     monkeypatch.setenv("OPENAI_API_KEY", "test")
+    monkeypatch.setenv("MEDEXTRACT_ALLOW_LIVE", "1")
     monkeypatch.delenv("MED_EXTRACT_PROVIDER", raising=False)
     assert resolve_provider("auto") == "anthropic"
     assert resolve_provider("openai") == "openai"
 
 
+def test_a_key_alone_never_turns_on_live_calls(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
+    monkeypatch.setenv("OPENAI_API_KEY", "test")
+    monkeypatch.delenv("MEDEXTRACT_ALLOW_LIVE", raising=False)
+    monkeypatch.delenv("MED_EXTRACT_PROVIDER", raising=False)
+    assert resolve_provider("auto") == "offline"
+    assert resolve_provider(None) == "offline"
+    for name in ("anthropic", "openai"):
+        try:
+            resolve_provider(name)
+        except RuntimeError as exc:
+            assert "MEDEXTRACT_ALLOW_LIVE" in str(exc)
+        else:
+            raise AssertionError("a live provider was allowed without the switch")
+
+
 def test_openai_requires_a_key(monkeypatch):
+    monkeypatch.setenv("MEDEXTRACT_ALLOW_LIVE", "1")
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     try:
         resolve_provider("openai")

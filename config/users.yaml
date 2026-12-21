@@ -1,20 +1,39 @@
 # Demo accounts for the review screen. The passwords are published in the
-# README (adjuster-demo, nurse-demo, admin-demo), so this file protects
+# README (adjuster-demo, nurse-demo, doctor-demo, admin-demo), so this file protects
 # nothing outside a local demo. Replace it, or point MEDEXTRACT_USERS at your
 # own file, before the server is reachable by anyone else.
 #
 # Make a hash with: python -m medextract hash-password
 # Roles: adjuster (read, route a case), clinician (read, correct values),
+# doctor (everything a clinician can, plus the final sign-off, clearing a
+# history or opioid warning, and answering for their own prescriptions),
 # admin (read, access log).
+#
+# all_patients: true lets a nurse, doctor or adjuster see every patient. It is
+# set here so the demo sign-ins see the sample packets. Without it (and for
+# every account made on the Accounts screen) a person sees only the patients
+# an admin assigned to them. An admin always sees all.
+#
+# A doctor's prescriber_names are the names they are written as on an order.
+# Without the list, the account's own name is used.
 users:
   - username: adjuster
     name: Avery Adjuster
     role: adjuster
+    all_patients: true
     password_hash: scrypt$776a060b5d758bd9b22b1ad327d995fd$6c461f66a4a55bf4066e1df9d8c6bcb76d80b059b841745662e7509fdeb51591
   - username: nurse
     name: Noor Nurse
     role: clinician
+    all_patients: true
     password_hash: scrypt$e103a881b0969aa6f666b7e0bd9e420b$1faedd87ddde1bbf036cf358102c767dc3423daebfb0da15b214877f7c9bc87f
+  - username: doctor
+    name: Dr. Luis Ortega
+    role: doctor
+    all_patients: true
+    prescriber_names:
+      - Dr. Luis Ortega
+    password_hash: scrypt$ca30de629e6087340a8f1d4f5bdc93a0$d39341b053598f49316a3204bb89a57a78d12014c0f9017952357bbdd2a7320e
   - username: admin
     name: Demo Admin
     role: admin

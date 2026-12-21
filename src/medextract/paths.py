@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import os
 import tempfile
+from collections.abc import Iterator
 from pathlib import Path
+
+from medextract.crypto import is_sealed, keyring
 
 ROOT_ENV = "MEDEXTRACT_ROOT"
 
@@ -81,15 +84,94 @@ def reports_dir() -> Path:
     return repo_root() / "reports"
 
 
-def write_text_atomic(path: Path, text: str) -> None:
-    """Write via a temp file and rename, so a reader never sees half a file."""
+def _seal_context(path: Path) -> str:
+    # A sealed file opens only under its own name in its own folder, so one
+    # case's file cannot be passed off as another's.
+    return f"file/{path.parent.name}/{path.name}"
 
+
+def write_bytes_atomic(path: Path, data: bytes) -> None:
+    """Write via a temp file and rename, so a reader never sees half a file.
+
+    When a data key is configured (``MEDEXTRACT_DATA_KEY_FILE``) the file is
+    encrypted before it touches the disk. Read it back with ``read_bytes`` or
+    ``read_text``.
+    """
+
+    keys = keyring()
+    if keys is not None:
+        data = keys.seal(data, context=_seal_context(path))
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(text)
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(data)
         os.replace(tmp, path)
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
         raise
+
+
+def write_text_atomic(path: Path, text: str) -> None:
+    write_bytes_atomic(path, text.encode("utf-8"))
+
+
+def is_sealed_file(path: Path) -> bool:
+    with path.open("rb") as handle:
+        return is_sealed(handle.read(8))
+
+
+def read_bytes(path: Path) -> bytes:
+    """A file's contents, decrypted if it was stored encrypted.
+
+    Plain files are returned as they are, so the committed samples and files
+    written before a key was configured keep working.
+    """
+
+    data = path.read_bytes()
+    if not is_sealed(data):
+        return data
+    keys = keyring()
+    if keys is None:
+        raise RuntimeError(
+            f"{path.name} is encrypted and no data key is configured "
+            "(MEDEXTRACT_DATA_KEY_FILE)."
+        )
+    return keys.open(data, context=_seal_context(path))
+
+
+def read_text(path: Path) -> str:
+    return read_bytes(path).decode("utf-8")
+
+
+def seal_in_place(path: Path) -> bool:
+    """Encrypt a file where it lies. False if it already was, or no key is set."""
+
+    if keyring() is None or is_sealed_file(path):
+        return False
+    write_bytes_atomic(path, path.read_bytes())
+    return True
+
+
+def lines_from_end(path: Path, *, chunk_size: int = 64 * 1024) -> Iterator[str]:
+    """Yield a text file's lines, last line first, without reading it all.
+
+    The logs only grow, and every screen wants the newest few entries. Reading
+    backward keeps that cost the same however long the log gets.
+    """
+
+    with path.open("rb") as handle:
+        handle.seek(0, os.SEEK_END)
+        position = handle.tell()
+        tail = b""
+        while position > 0:
+            step = min(chunk_size, position)
+            position -= step
+            handle.seek(position)
+            pieces = (handle.read(step) + tail).split(b"\n")
+            # The first piece may be the end of a line that starts in the
+            # chunk before this one. Hold it back until that chunk is read.
+            tail = pieces[0]
+            for piece in reversed(pieces[1:]):
+                yield piece.decode("utf-8", errors="replace")
+        yield tail.decode("utf-8", errors="replace")

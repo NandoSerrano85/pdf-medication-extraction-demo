@@ -18,6 +18,17 @@ classes:
   proton_pump_inhibitor: [omeprazole, pantoprazole, esomeprazole, lansoprazole]
   anticoagulant: [warfarin, apixaban, rivaroxaban, dabigatran]
   nsaid: [ibuprofen, naproxen, meloxicam, diclofenac]
+  # The opioids with a conversion factor under MED-006.
+  opioid:
+    [codeine, fentanyl, hydrocodone, hydromorphone, methadone, morphine, oxycodone,
+     oxymorphone, tapentadol, tramadol]
+  # Sedatives, as Washington's workers' compensation agency lists them for its
+  # opioid report: benzodiazepines, barbiturates, hypnotics, meprobamate and
+  # carisoprodol.
+  benzodiazepine: [alprazolam, clonazepam, diazepam, lorazepam, temazepam, chlordiazepoxide]
+  sleep_medicine: [zolpidem, zaleplon, eszopiclone, zopiclone]
+  barbiturate: [phenobarbital, butalbital]
+  other_sedative: [carisoprodol, meprobamate]
 
 rules:
   - id: MED-001
@@ -106,3 +117,57 @@ rules:
       Every medication needs a dose, a frequency, a start date and a
       prescriber. Flag any that is missing one.
     required: [dose, frequency, start_date, prescriber]
+
+  # MED-006 to MED-008 are the opioid and sedative checks. The conversion
+  # factors are the CDC's (Clinical Practice Guideline for Prescribing Opioids
+  # for Pain, 2022, recommendation 4). The measures are the three Washington
+  # State Labor & Industries tracks in its opioid prescribing report. They are
+  # public reference points, written here as a demonstration. They are not a
+  # payer's policy and no clinician has signed them off.
+  - id: MED-006
+    type: opioid_daily_total
+    severity: high
+    title: Opioid total per day, in morphine equivalents
+    text: >-
+      Add up every opioid on the case as morphine milligram equivalents a day
+      (dose times doses per day times the factor for that drug). An as-needed
+      order is counted at the most it allows. Flag a total of 50 or more, and
+      flag it as high above 90.
+    caution_at: 50
+    high_above: 90
+    # Morphine milligram equivalents per mg, except fentanyl patches, which
+    # are per microgram an hour.
+    factors:
+      codeine: 0.15
+      fentanyl: 2.4
+      hydrocodone: 1.0
+      hydromorphone: 5.0
+      methadone: 4.7
+      morphine: 1.0
+      oxycodone: 1.5
+      oxymorphone: 3.0
+      tapentadol: 0.4
+      tramadol: 0.2
+    # Opioids the CDC table gives no factor for. They are listed under "Not
+    # counted" with this reason, never added to the total, and still count
+    # for the sedative check and for days of use.
+    no_factor:
+      buprenorphine: the CDC table gives no conversion factor for buprenorphine
+
+  - id: MED-007
+    type: opioid_with_sedative
+    severity: high
+    title: Opioid together with a sedative
+    text: >-
+      Flag any opioid on the same case as a sedative: a benzodiazepine, a
+      sleep medicine, a barbiturate, meprobamate or carisoprodol.
+    sedatives: [benzodiazepine, sleep_medicine, barbiturate, other_sedative]
+
+  - id: MED-008
+    type: opioid_duration
+    severity: medium
+    title: Opioid use for 90 days or more
+    text: >-
+      Flag opioid use that runs 90 days or more, counted from the earliest
+      opioid start date in the packet to the latest dated page.
+    days: 90

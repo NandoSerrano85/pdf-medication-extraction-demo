@@ -1,0 +1,33 @@
+{
+  "case_id": "history-moreno-back",
+  "synthetic": true,
+  "medications": [
+    {
+      "medication_name": "oxycodone",
+      "dose": "5 mg",
+      "frequency": "every 12 hours as needed",
+      "start_date": "2025-03-10",
+      "prescriber": "Dr. Marcus Webb",
+      "source_page": 6,
+      "source_kind": "typed"
+    },
+    {
+      "medication_name": "gabapentin",
+      "dose": "600 mg",
+      "frequency": "three times daily",
+      "start_date": "2025-04-21",
+      "prescriber": "Dr. Marcus Webb",
+      "source_page": 6,
+      "source_kind": "typed"
+    },
+    {
+      "medication_name": "lorazepam",
+      "dose": "0.5 mg",
+      "frequency": "at bedtime",
+      "start_date": "2025-06-19",
+      "prescriber": "Dr. Marcus Webb",
+      "source_page": 6,
+      "source_kind": "typed"
+    }
+  ]
+}

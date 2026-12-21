@@ -9,8 +9,9 @@ Null on both sides is ignored. A null gold field that the extractor fills is
 a false positive. A gold value the extractor misses is a false negative.
 A mismatch is both.
 
-Typed versus scanned uses the gold page kind for gold rows, and the extracted
-page kind (text vs ocr) for predictions that did not align to a gold row.
+Typed, scanned and handwritten use the gold page kind for gold rows, and the
+extracted page kind (text, ocr, handwriting) for predictions that did not
+align to a gold row.
 """
 
 from __future__ import annotations
@@ -22,10 +23,11 @@ from typing import Any
 
 from medextract.models import FIELDS
 from medextract.normalize import normalize_field
-from medextract.paths import ground_truth_dir, output_dir, reports_dir
+from medextract.paths import ground_truth_dir, output_dir, read_text, reports_dir
 from medextract.pipeline import load_manifest
 
-_KINDS = ("typed", "scanned")
+_KINDS = ("typed", "scanned", "handwritten", "dictated")
+_PAGE_KIND = {"text": "typed", "ocr": "scanned", "handwriting": "handwritten", "voice": "dictated"}
 
 
 def evaluate(
@@ -52,7 +54,7 @@ def evaluate(
             )
         if not truth_path.is_file():
             raise FileNotFoundError(f"Missing ground truth {truth_path}")
-        extraction = json.loads(extraction_path.read_text(encoding="utf-8"))
+        extraction = json.loads(read_text(extraction_path))
         truth = json.loads(truth_path.read_text(encoding="utf-8"))
         by_set.setdefault(case.get("set") or "core", []).append(score_case(truth, extraction))
     report = build_report(by_set.pop("core", []))
@@ -70,7 +72,7 @@ def score_case(truth: dict[str, Any], extraction: dict[str, Any]) -> dict[str, A
     gold = [_gold_row(row) for row in truth["medications"]]
     pred = [_pred_row(row) for row in extraction["medications"]]
     page_kind = {
-        page["page"]: ("scanned" if page["kind"] == "ocr" else "typed")
+        page["page"]: _PAGE_KIND.get(page["kind"], "typed")
         for page in extraction.get("pages", [])
     }
     alignment, unmatched_pred = _align(gold, pred)
@@ -239,7 +241,7 @@ def build_report(cases: list[dict[str, Any]]) -> dict[str, Any]:
             rolled["page_hits"][kind],
             rolled["exact"][kind],
         )
-        for kind in ("overall", "typed", "scanned")
+        for kind in ("overall", *_KINDS)
     }
     cost_rows = []
     hypothetical_total = 0.0
@@ -261,7 +263,7 @@ def build_report(cases: list[dict[str, Any]]) -> dict[str, Any]:
         ),
         "case_count": len(cases),
         "overall": metrics["overall"],
-        "by_kind": {"typed": metrics["typed"], "scanned": metrics["scanned"]},
+        "by_kind": {kind: metrics[kind] for kind in _KINDS},
         "cases": [
             {
                 "case_id": case["case_id"],
@@ -430,7 +432,10 @@ def render_markdown(report: dict[str, Any]) -> str:
 def _gold_row(row: dict[str, Any]) -> dict[str, Any]:
     kind = row.get("source_kind")
     if kind not in _KINDS:
-        raise ValueError(f"Ground truth source_kind must be typed or scanned, got {kind!r}")
+        raise ValueError(
+            "Ground truth source_kind must be typed, scanned, handwritten or dictated, "
+            f"got {kind!r}"
+        )
     parsed = {"source_kind": kind, "source_page": int(row["source_page"]), "field_pages": {}}
     for field in FIELDS:
         value = row.get(field)

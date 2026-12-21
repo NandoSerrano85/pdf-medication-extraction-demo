@@ -1,0 +1,1600 @@
+# The drug dictionary: names the reader recognizes as a medication.
+#
+# One entry per line. A plain line is a generic name. "brand = generic" is a
+# brand name and what it is; a combination product lists its parts with a
+# slash. Lines that start with # are notes.
+#
+# This list was written by hand from general knowledge of commonly prescribed
+# drugs in the United States. No pharmacist has reviewed it and it is not a
+# formulary. A name that is not here is still extracted when it sits beside a
+# dose; it is just not recognized by name alone, and a brand that is not here
+# is kept as written. The fuller source is RxNorm, the US National Library of
+# Medicine's list. Loading it is not built.
+#
+# Left out on purpose: words that are also ordinary chart words or lab
+# values (iron, zinc, potassium, calcium, magnesium, tears).
+
+# Generic names
+acamprosate
+acarbose
+acebutolol
+acetaminophen
+acetazolamide
+aclidinium
+acyclovir
+adalimumab
+adapalene
+aflibercept
+albendazole
+albuterol
+alendronate
+alfuzosin
+alirocumab
+allopurinol
+alogliptin
+alprazolam
+amantadine
+amiloride
+amiodarone
+amitriptyline
+amlodipine
+amoxicillin
+amphetamine
+ampicillin
+anastrozole
+apixaban
+apraclonidine
+apremilast
+aripiprazole
+armodafinil
+ascorbic acid
+aspirin
+atenolol
+atomoxetine
+atorvastatin
+atropine
+azathioprine
+azelastine
+azilsartan
+azithromycin
+bacitracin
+baclofen
+beclomethasone
+bempedoic acid
+benazepril
+benzonatate
+benzoyl peroxide
+benztropine
+besifloxacin
+betamethasone
+betaxolol
+bevacizumab
+bicalutamide
+bimatoprost
+bisacodyl
+bismuth subsalicylate
+bisoprolol
+brexpiprazole
+brimonidine
+brinzolamide
+bromfenac
+bromocriptine
+budesonide
+bumetanide
+buprenorphine
+bupropion
+buspirone
+butalbital
+butorphanol
+cabergoline
+caffeine
+calcipotriene
+calcitonin
+calcitriol
+calcium carbonate
+calcium citrate
+canagliflozin
+candesartan
+capecitabine
+capsaicin
+captopril
+carbamazepine
+carbidopa
+carboxymethylcellulose
+cariprazine
+carisoprodol
+carteolol
+carvedilol
+cefazolin
+cefdinir
+cefepime
+cefpodoxime
+ceftriaxone
+cefuroxime
+celecoxib
+cephalexin
+cetirizine
+chlordiazepoxide
+chlorpheniramine
+chlorpromazine
+chlorthalidone
+cholecalciferol
+cholestyramine
+ciclesonide
+cilostazol
+cimetidine
+cinacalcet
+ciprofloxacin
+citalopram
+clarithromycin
+clavulanate
+clindamycin
+clobazam
+clobetasol
+clomipramine
+clonazepam
+clonidine
+clopidogrel
+clotrimazole
+clozapine
+codeine
+colchicine
+colesevelam
+colestipol
+conjugated estrogens
+cromolyn
+cyanocobalamin
+cyclobenzaprine
+cyclopentolate
+cyclosporine
+dabigatran
+dalteparin
+dantrolene
+dapagliflozin
+darifenacin
+denosumab
+desipramine
+desloratadine
+desmopressin
+desonide
+desvenlafaxine
+dexamethasone
+dexlansoprazole
+dexmethylphenidate
+dextroamphetamine
+dextromethorphan
+diazepam
+diclofenac
+dicloxacillin
+dicyclomine
+difluprednate
+digoxin
+diltiazem
+diphenhydramine
+dipyridamole
+disulfiram
+divalproex
+docusate
+dofetilide
+dolutegravir
+donepezil
+dorzolamide
+doxazosin
+doxepin
+doxycycline
+dronedarone
+dulaglutide
+duloxetine
+dutasteride
+edoxaban
+efavirenz
+eletriptan
+empagliflozin
+emtricitabine
+enalapril
+enoxaparin
+entacapone
+epinephrine
+eplerenone
+epoetin alfa
+eprosartan
+ergocalciferol
+ergotamine
+ertugliflozin
+erythromycin
+escitalopram
+esmolol
+esomeprazole
+estradiol
+eszopiclone
+etanercept
+ethacrynic acid
+ethambutol
+ethosuximide
+etodolac
+evolocumab
+exemestane
+exenatide
+ezetimibe
+famciclovir
+famotidine
+febuxostat
+felodipine
+fenofibrate
+fentanyl
+ferrous gluconate
+ferrous sulfate
+fexofenadine
+finasteride
+flecainide
+fluconazole
+fludrocortisone
+fluocinonide
+fluorometholone
+fluorouracil
+fluoxetine
+fluphenazine
+fluticasone
+fluvastatin
+fluvoxamine
+folic acid
+fondaparinux
+formoterol
+fosfomycin
+fosinopril
+furosemide
+gabapentin
+galantamine
+ganciclovir
+gatifloxacin
+gemfibrozil
+gentamicin
+glimepiride
+glipizide
+glyburide
+glycopyrrolate
+guaifenesin
+guanfacine
+halobetasol
+haloperidol
+heparin
+homatropine
+hydralazine
+hydrochlorothiazide
+hydrocodone
+hydrocortisone
+hydromorphone
+hydroxychloroquine
+hydroxyurea
+hydroxyzine
+hyoscyamine
+hypromellose
+ibandronate
+ibuprofen
+icosapent ethyl
+imatinib
+imipramine
+imiquimod
+indapamide
+indomethacin
+infliximab
+insulin aspart
+insulin degludec
+insulin detemir
+insulin glargine
+insulin glulisine
+insulin lispro
+insulin nph
+insulin regular
+ipratropium
+irbesartan
+isoniazid
+isosorbide dinitrate
+isosorbide mononitrate
+isotretinoin
+isradipine
+itraconazole
+ivabradine
+ivermectin
+ketoconazole
+ketoprofen
+ketorolac
+ketotifen
+labetalol
+lacosamide
+lactulose
+lamivudine
+lamotrigine
+lansoprazole
+latanoprost
+latanoprostene bunod
+leflunomide
+letrozole
+leuprolide
+levalbuterol
+levetiracetam
+levobunolol
+levocetirizine
+levodopa
+levofloxacin
+levonorgestrel
+levothyroxine
+lidocaine
+lifitegrast
+linaclotide
+linagliptin
+linezolid
+liothyronine
+liraglutide
+lisdexamfetamine
+lisinopril
+lithium
+loperamide
+loratadine
+lorazepam
+losartan
+loteprednol
+lovastatin
+lubiprostone
+lurasidone
+lutein
+magnesium oxide
+meclizine
+medroxyprogesterone
+melatonin
+meloxicam
+memantine
+meperidine
+meprobamate
+meropenem
+mesalamine
+metaxalone
+metformin
+methadone
+methazolamide
+methimazole
+methocarbamol
+methotrexate
+methyldopa
+methylphenidate
+methylprednisolone
+metoclopramide
+metolazone
+metoprolol
+metronidazole
+mexiletine
+miconazole
+midazolam
+midodrine
+minocycline
+minoxidil
+mirabegron
+mirtazapine
+misoprostol
+modafinil
+moexipril
+mometasone
+montelukast
+morphine
+moxifloxacin
+mupirocin
+mycophenolate
+nabumetone
+nadolol
+naloxone
+naltrexone
+naphazoline
+naproxen
+naratriptan
+natamycin
+nateglinide
+nebivolol
+neomycin
+nepafenac
+netarsudil
+niacin
+nicardipine
+nicotine
+nifedipine
+nitrofurantoin
+nitroglycerin
+nizatidine
+norethindrone
+nortriptyline
+nystatin
+ofloxacin
+olanzapine
+olmesartan
+olopatadine
+omalizumab
+omeprazole
+ondansetron
+orlistat
+orphenadrine
+oseltamivir
+oxaprozin
+oxazepam
+oxcarbazepine
+oxybutynin
+oxycodone
+oxymetazoline
+oxymorphone
+paliperidone
+pancrelipase
+pantoprazole
+paroxetine
+penicillin
+pentoxifylline
+perindopril
+permethrin
+perphenazine
+phenelzine
+pheniramine
+phenobarbital
+phentermine
+phenylephrine
+phenytoin
+phytonadione
+pilocarpine
+pimecrolimus
+pindolol
+pioglitazone
+piperacillin
+piroxicam
+pitavastatin
+polyethylene glycol
+polymyxin b
+potassium chloride
+pramipexole
+prasugrel
+pravastatin
+prazosin
+prednisolone
+prednisone
+pregabalin
+primidone
+probenecid
+prochlorperazine
+progesterone
+promethazine
+propafenone
+propranolol
+propylthiouracil
+pseudoephedrine
+psyllium
+pyrazinamide
+pyridostigmine
+pyridoxine
+quetiapine
+quinapril
+rabeprazole
+raloxifene
+ramelteon
+ramipril
+ranibizumab
+ranitidine
+ranolazine
+rasagiline
+repaglinide
+rifampin
+rifaximin
+riluzole
+rimexolone
+risedronate
+risperidone
+rituximab
+rivaroxaban
+rivastigmine
+rizatriptan
+roflumilast
+ropinirole
+rosiglitazone
+rosuvastatin
+sacubitril
+salmeterol
+saxagliptin
+scopolamine
+selegiline
+semaglutide
+senna
+sertraline
+sevelamer
+sildenafil
+silodosin
+simethicone
+simvastatin
+sirolimus
+sitagliptin
+sodium bicarbonate
+sodium polystyrene sulfonate
+solifenacin
+sotalol
+spironolactone
+sucralfate
+sulfamethoxazole
+sulfasalazine
+sulindac
+sumatriptan
+suvorexant
+tacrolimus
+tadalafil
+tafluprost
+tamoxifen
+tamsulosin
+tapentadol
+tazobactam
+telmisartan
+temazepam
+tenofovir
+terazosin
+terbinafine
+teriparatide
+testosterone
+tetracycline
+theophylline
+thiamine
+ticagrelor
+timolol
+tiotropium
+tirzepatide
+tizanidine
+tobramycin
+tofacitinib
+tolterodine
+topiramate
+torsemide
+tramadol
+trandolapril
+tranexamic acid
+tranylcypromine
+travoprost
+trazodone
+tretinoin
+triamcinolone
+triamterene
+triazolam
+trifluridine
+trihexyphenidyl
+trimethoprim
+tropicamide
+trospium
+umeclidinium
+ursodiol
+valacyclovir
+valproic acid
+valsartan
+vancomycin
+vardenafil
+varenicline
+venlafaxine
+verapamil
+vilanterol
+vilazodone
+voriconazole
+vortioxetine
+warfarin
+zafirlukast
+zaleplon
+ziprasidone
+zoledronic acid
+zolmitriptan
+zolpidem
+zonisamide
+
+# Brand names and the generic each one is
+abilify = aripiprazole
+accutane = isotretinoin
+aciphex = rabeprazole
+actonel = risedronate
+actos = pioglitazone
+acular = ketorolac
+adderall = amphetamine
+adipex = phentermine
+advair = fluticasone/salmeterol
+advil = ibuprofen
+afrin = oxymetazoline
+aggrenox = aspirin/dipyridamole
+aldactone = spironolactone
+aldara = imiquimod
+aleve = naproxen
+allegra = fexofenadine
+alphagan = brimonidine
+alphagan p = brimonidine
+alrex = loteprednol
+altace = ramipril
+amaryl = glimepiride
+ambien = zolpidem
+amitiza = lubiprostone
+amoxil = amoxicillin
+ancef = cefazolin
+anoro = umeclidinium/vilanterol
+antabuse = disulfiram
+antivert = meclizine
+apidra = insulin glulisine
+arava = leflunomide
+aricept = donepezil
+arimidex = anastrozole
+aromasin = exemestane
+asmanex = mometasone
+atacand = candesartan
+atarax = hydroxyzine
+ativan = lorazepam
+atrovent = ipratropium
+augmentin = amoxicillin/clavulanate
+avapro = irbesartan
+avastin = bevacizumab
+avelox = moxifloxacin
+avodart = dutasteride
+azilect = rasagiline
+azopt = brinzolamide
+bactrim = sulfamethoxazole/trimethoprim
+bactroban = mupirocin
+basaglar = insulin glargine
+belsomra = suvorexant
+benadryl = diphenhydramine
+benicar = olmesartan
+bentyl = dicyclomine
+besivance = besifloxacin
+betagan = levobunolol
+betimol = timolol
+betoptic = betaxolol
+biaxin = clarithromycin
+boniva = ibandronate
+breo = fluticasone/vilanterol
+brilinta = ticagrelor
+bumex = bumetanide
+buspar = buspirone
+byetta = exenatide
+bystolic = nebivolol
+caduet = amlodipine/atorvastatin
+carafate = sucralfate
+cardizem = diltiazem
+cardura = doxazosin
+catapres = clonidine
+celebrex = celecoxib
+celexa = citalopram
+cellcept = mycophenolate
+celluvisc = carboxymethylcellulose
+cequa = cyclosporine
+chantix = varenicline
+cialis = tadalafil
+ciloxan = ciprofloxacin
+cipro = ciprofloxacin
+clarinex = desloratadine
+claritin = loratadine
+cleocin = clindamycin
+clozaril = clozapine
+cogentin = benztropine
+colace = docusate
+colcrys = colchicine
+combigan = brimonidine/timolol
+combivent = ipratropium/albuterol
+compazine = prochlorperazine
+concerta = methylphenidate
+coreg = carvedilol
+cortef = hydrocortisone
+cosopt = dorzolamide/timolol
+coumadin = warfarin
+cozaar = losartan
+crestor = rosuvastatin
+cymbalta = duloxetine
+cytomel = liothyronine
+decadron = dexamethasone
+deltasone = prednisone
+demadex = torsemide
+depakene = valproic acid
+depakote = divalproex
+desyrel = trazodone
+detrol = tolterodine
+dexilant = dexlansoprazole
+diamox = acetazolamide
+differin = adapalene
+diflucan = fluconazole
+dilantin = phenytoin
+dilaudid = hydromorphone
+diovan = valsartan
+ditropan = oxybutynin
+dulcolax = bisacodyl
+dulera = mometasone/formoterol
+duoneb = ipratropium/albuterol
+duragesic = fentanyl
+durezol = difluprednate
+dyazide = triamterene/hydrochlorothiazide
+effexor = venlafaxine
+effient = prasugrel
+elavil = amitriptyline
+elidel = pimecrolimus
+eliquis = apixaban
+enbrel = etanercept
+entresto = sacubitril/valsartan
+epipen = epinephrine
+evista = raloxifene
+exelon = rivastigmine
+exforge = amlodipine/valsartan
+eylea = aflibercept
+famvir = famciclovir
+farxiga = dapagliflozin
+femara = letrozole
+fioricet = butalbital/acetaminophen/caffeine
+flagyl = metronidazole
+flexeril = cyclobenzaprine
+flomax = tamsulosin
+flonase = fluticasone
+flovent = fluticasone
+fml = fluorometholone
+focalin = dexmethylphenidate
+forteo = teriparatide
+fosamax = alendronate
+geodon = ziprasidone
+gleevec = imatinib
+glucophage = metformin
+glucotrol = glipizide
+gralise = gabapentin
+haldol = haloperidol
+humalog = insulin lispro
+humira = adalimumab
+hytrin = terazosin
+hyzaar = losartan/hydrochlorothiazide
+ilevro = nepafenac
+ilotycin = erythromycin
+imdur = isosorbide mononitrate
+imitrex = sumatriptan
+imodium = loperamide
+imuran = azathioprine
+inderal = propranolol
+inspra = eplerenone
+invega = paliperidone
+invokana = canagliflozin
+iopidine = apraclonidine
+isopto carpine = pilocarpine
+istalol = timolol
+jantoven = warfarin
+janumet = sitagliptin/metformin
+januvia = sitagliptin
+jardiance = empagliflozin
+kayexalate = sodium polystyrene sulfonate
+keflex = cephalexin
+keppra = levetiracetam
+klonopin = clonazepam
+lamictal = lamotrigine
+lamisil = terbinafine
+lanoxin = digoxin
+lantus = insulin glargine
+lasix = furosemide
+latuda = lurasidone
+levaquin = levofloxacin
+levemir = insulin detemir
+levoxyl = levothyroxine
+lexapro = escitalopram
+lidoderm = lidocaine
+linzess = linaclotide
+lipitor = atorvastatin
+livalo = pitavastatin
+lopid = gemfibrozil
+lopressor = metoprolol
+lortab = hydrocodone/acetaminophen
+lotemax = loteprednol
+lotensin = benazepril
+lotrel = amlodipine/benazepril
+lovenox = enoxaparin
+lucentis = ranibizumab
+lumigan = bimatoprost
+lunesta = eszopiclone
+lupron = leuprolide
+lyrica = pregabalin
+macrobid = nitrofurantoin
+macrodantin = nitrofurantoin
+maxalt = rizatriptan
+maxitrol = neomycin/polymyxin b/dexamethasone
+maxzide = triamterene/hydrochlorothiazide
+medrol = methylprednisolone
+metamucil = psyllium
+micardis = telmisartan
+microzide = hydrochlorothiazide
+minocin = minocycline
+miralax = polyethylene glycol
+mirapex = pramipexole
+mobic = meloxicam
+motrin = ibuprofen
+mounjaro = tirzepatide
+mucinex = guaifenesin
+multaq = dronedarone
+myrbetriq = mirabegron
+namenda = memantine
+naprosyn = naproxen
+narcan = naloxone
+nasonex = mometasone
+neptazane = methazolamide
+neurontin = gabapentin
+nevanac = nepafenac
+nexium = esomeprazole
+norco = hydrocodone/acetaminophen
+norvasc = amlodipine
+novolog = insulin aspart
+nucynta = tapentadol
+nuvigil = armodafinil
+ocuflox = ofloxacin
+omnicef = cefdinir
+omnipred = prednisolone
+onglyza = saxagliptin
+otezla = apremilast
+oxycontin = oxycodone
+ozempic = semaglutide
+pacerone = amiodarone
+pamelor = nortriptyline
+pataday = olopatadine
+patanol = olopatadine
+paxil = paroxetine
+pepcid = famotidine
+percocet = oxycodone/acetaminophen
+phenergan = promethazine
+plaquenil = hydroxychloroquine
+plavix = clopidogrel
+pletal = cilostazol
+pradaxa = dabigatran
+praluent = alirocumab
+pravachol = pravastatin
+pred forte = prednisolone
+premarin = conjugated estrogens
+prevacid = lansoprazole
+prilosec = omeprazole
+prinivil = lisinopril
+pristiq = desvenlafaxine
+proair = albuterol
+procrit = epoetin alfa
+prograf = tacrolimus
+prolensa = bromfenac
+prolia = denosumab
+propecia = finasteride
+proscar = finasteride
+protonix = pantoprazole
+proventil = albuterol
+provera = medroxyprogesterone
+provigil = modafinil
+prozac = fluoxetine
+pulmicort = budesonide
+qvar = beclomethasone
+ranexa = ranolazine
+rapaflo = silodosin
+reclast = zoledronic acid
+refresh optive = carboxymethylcellulose
+refresh plus = carboxymethylcellulose
+refresh tears = carboxymethylcellulose
+reglan = metoclopramide
+remeron = mirtazapine
+remicade = infliximab
+renvela = sevelamer
+repatha = evolocumab
+requip = ropinirole
+restasis = cyclosporine
+restoril = temazepam
+retin-a = tretinoin
+rexulti = brexpiprazole
+rhopressa = netarsudil
+risperdal = risperidone
+ritalin = methylphenidate
+robaxin = methocarbamol
+rocephin = ceftriaxone
+rocklatan = netarsudil/latanoprost
+roxicodone = oxycodone
+rybelsus = semaglutide
+savaysa = edoxaban
+saxenda = liraglutide
+senokot = senna
+septra = sulfamethoxazole/trimethoprim
+serevent = salmeterol
+seroquel = quetiapine
+simbrinza = brinzolamide/brimonidine
+sinemet = carbidopa
+singulair = montelukast
+skelaxin = metaxalone
+soma = carisoprodol
+sonata = zaleplon
+spiriva = tiotropium
+stalevo = carbidopa/levodopa/entacapone
+strattera = atomoxetine
+suboxone = buprenorphine/naloxone
+sudafed = pseudoephedrine
+symbicort = budesonide/formoterol
+synthroid = levothyroxine
+tamiflu = oseltamivir
+tapazole = methimazole
+tegretol = carbamazepine
+temovate = clobetasol
+tenormin = atenolol
+tessalon = benzonatate
+timoptic = timolol
+tobradex = tobramycin/dexamethasone
+tobrex = tobramycin
+topamax = topiramate
+toprol = metoprolol
+toprol xl = metoprolol
+toradol = ketorolac
+toujeo = insulin glargine
+tradjenta = linagliptin
+travatan = travoprost
+travatan z = travoprost
+tresiba = insulin degludec
+trexall = methotrexate
+tricor = fenofibrate
+trileptal = oxcarbazepine
+trintellix = vortioxetine
+trulicity = dulaglutide
+trusopt = dorzolamide
+truvada = emtricitabine/tenofovir
+tylenol = acetaminophen
+uloric = febuxostat
+ultram = tramadol
+unithroid = levothyroxine
+uroxatral = alfuzosin
+valium = diazepam
+valtrex = valacyclovir
+vascepa = icosapent ethyl
+vasotec = enalapril
+ventolin = albuterol
+vesicare = solifenacin
+viagra = sildenafil
+vibramycin = doxycycline
+vicodin = hydrocodone/acetaminophen
+victoza = liraglutide
+vigamox = moxifloxacin
+vimpat = lacosamide
+viroptic = trifluridine
+vistaril = hydroxyzine
+vivitrol = naltrexone
+voltaren = diclofenac
+vraylar = cariprazine
+vytorin = ezetimibe/simvastatin
+vyvanse = lisdexamfetamine
+vyzulta = latanoprostene bunod
+wegovy = semaglutide
+wellbutrin = bupropion
+xalatan = latanoprost
+xanax = alprazolam
+xarelto = rivaroxaban
+xeljanz = tofacitinib
+xifaxan = rifaximin
+xiidra = lifitegrast
+xopenex = levalbuterol
+xyzal = levocetirizine
+zaditor = ketotifen
+zanaflex = tizanidine
+zantac = ranitidine
+zepbound = tirzepatide
+zestoretic = lisinopril/hydrochlorothiazide
+zestril = lisinopril
+zetia = ezetimibe
+zioptan = tafluprost
+zirgan = ganciclovir
+zithromax = azithromycin
+zocor = simvastatin
+zofran = ondansetron
+zoloft = sertraline
+zosyn = piperacillin/tazobactam
+zovirax = acyclovir
+zyloprim = allopurinol
+zymar = gatifloxacin
+zymaxid = gatifloxacin
+zyprexa = olanzapine
+zyrtec = cetirizine
+zyvox = linezolid
+
+# Birth-control brands, added after the Synthea patient summaries (study part)
+# showed none was known. Sold as packs, so they carry no dose.
+dienogest
+drospirenone
+estradiol valerate
+ethinyl estradiol
+norgestimate
+camila = norethindrone
+errin = norethindrone
+jolivette = norethindrone
+levora = levonorgestrel/ethinyl estradiol
+natazia = estradiol valerate/dienogest
+seasonique = levonorgestrel/ethinyl estradiol
+trinessa = norgestimate/ethinyl estradiol
+yaz = drospirenone/ethinyl estradiol
+
+# Specialty drugs: biologics, cancer drugs, rare-disease drugs and a few vaccines.
+# Added after the stress test showed the list knew the drug in only 60% of FDA
+# adverse event rows. The names and the brand-to-generic pairs are the FDA's own,
+# taken from the part of its July to September 2026 file that is open for study
+# (a name seen 40 times or more there), plus the most claimed missing names in
+# Medicare's 2024 list. Salt words and the four-letter biologic suffix were
+# dropped by rule. The vaccines and combination products were written by hand.
+# No pharmacist has reviewed this section either.
+abaloparatide
+abatacept
+abemaciclib
+abiraterone
+acalabrutinib
+acetylcysteine
+acoltremon
+ado-trastuzumab emtansine
+aficamten
+agalsidase beta
+alemtuzumab
+alendronic acid
+ambrisentan
+amifampridine
+amikacin
+amisulpride
+amivantamab
+ammonium lactate
+amphotericin b
+anakinra
+anifrolumab
+apalutamide
+apomorphine
+aprepitant
+asciminib
+asfotase alfa
+atezolizumab
+atogepant
+atovaquone
+avacopan
+avapritinib
+avatrombopag
+axicabtagene ciloleucel
+azacitidine
+basiliximab
+baxdrostat
+bedaquiline
+belantamab mafodotin
+belimumab
+belumosudil
+belzutifan
+bendamustine
+benralizumab
+betahistine
+bethanechol
+bictegravir
+bilastine
+bimekizumab
+binimetinib
+blinatumomab
+bortezomib
+bosentan
+brensocatib
+brentuximab vedotin
+brivaracetam
+brodalumab
+bromazepam
+burosumab
+busulfan
+cabozantinib
+canakinumab
+cannabidiol
+capivasertib
+carbocysteine
+carboplatin
+carfilzomib
+caspofungin
+cefadroxil
+cenegermin
+cenobamate
+certolizumab pegol
+cetuximab
+chlorhexidine
+choriogonadotropin
+ciclopirox
+ciltacabtagene autoleucel
+cisplatin
+cladribine
+conestat alfa
+corticotropin
+covid-19 vaccine
+cyamemazine
+cyclophosphamide
+cyproheptadine
+cytarabine
+dabrafenib
+dacarbazine
+daprodustat
+dapsone
+daptomycin
+daratumumab
+darbepoetin alfa
+daridorexant
+darolutamide
+dasatinib
+datopotamab deruxtecan
+daunorubicin
+deferiprone
+desoximetasone
+deutetrabenazine
+diazoxide choline
+dimethyl fumarate
+dipyrone
+diroximel fumarate
+dobutamine
+docetaxel
+domperidone
+donanemab
+donidalorsen
+dostarlimab
+doxorubicin
+dronabinol
+dupilumab
+durvalumab
+econazole
+eculizumab
+efanesoctocog alfa
+efmoroctocog alfa
+elranatamab
+emicizumab
+encorafenib
+enfortumab vedotin
+ensifentrine
+entecavir
+enzalutamide
+epcoritamab
+epirubicin
+eptinezumab
+erenumab
+ertapenem
+esketamine
+etonogestrel
+etoposide
+everolimus
+fam-trastuzumab deruxtecan
+faricimab
+fenfluramine
+fesoterodine
+filgrastim
+finerenone
+fingolimod
+flucloxacillin
+fludarabine
+flumethasone pivalate
+follitropin
+fostamatinib
+fremanezumab
+fulvestrant
+galcanezumab
+garadacimab
+gemcitabine
+gilteritinib
+gliclazide
+glofitamab
+glutamine
+golimumab
+goserelin
+guselkumab
+ibrutinib
+icotrokinra
+ifosfamide
+inclisiran
+incobotulinumtoxina
+inebilizumab
+influenza vaccine
+iohexol
+ipilimumab
+irinotecan
+isatuximab
+isavuconazonium
+ixekizumab
+ketamine
+lanadelumab
+lanreotide
+lanthanum carbonate
+lebrikizumab
+lecanemab
+lemborexant
+lenalidomide
+lenvatinib
+lercanidipine
+leucovorin
+levoketoconazole
+lonapegsomatropin
+lorlatinib
+lormetazepam
+lotilaner
+lumateperone
+macitentan
+maralixibat
+mavacamten
+megestrol
+melphalan
+mepolizumab
+mercaptopurine
+metamizole
+methenamine hippurate
+micafungin
+mitapivat
+molnupiravir
+mosunetuzumab
+mycophenolic acid
+naloxegol
+natalizumab
+nefopam
+nemolizumab
+nerandomilast
+nintedanib
+nirmatrelvir
+nivolumab
+norepinephrine
+nusinersen
+obinutuzumab
+ocrelizumab
+octreotide
+ofatumumab
+olaparib
+olezarsen
+omaveloxolone
+omega-3 acid ethyl esters
+onabotulinumtoxina
+orforglipron
+osilodrostat
+osimertinib
+oxaliplatin
+ozanimod
+paclitaxel
+palbociclib
+panitumumab
+pegfilgrastim
+pegloticase
+pegvaliase
+pembrolizumab
+pemetrexed
+perampanel
+perfluorohexyloctane
+pertuzumab
+phthalylsulfathiazole
+pimavanserin
+pirfenidone
+plecanatide
+pneumococcal vaccine
+polatuzumab vedotin
+pomalidomide
+posaconazole
+procarbazine
+propofol
+ravulizumab
+relugolix
+remibrutinib
+remifentanil
+resmetirom
+revumenib
+ribociclib
+rilzabrutinib
+rimegepant
+riociguat
+ripretinib
+risankizumab
+risdiplam
+ritonavir
+rocuronium
+romiplostim
+romosozumab
+rotigotine
+rozanolixizumab
+rsv vaccine
+ruxolitinib
+sacituzumab govitecan
+sarilumab
+sebetralstat
+secukinumab
+selexipag
+selinexor
+sennosides
+sevoflurane
+sibeprenlimab
+silver sulfadiazine
+sodium oxybate
+sodium picosulfate
+somatropin
+sonidegib
+sotatercept
+sotorasib
+sparsentan
+stiripentol
+sucroferric oxyhydroxide
+sufentanil
+suzetrigine
+tafamidis
+talquetamab
+tarlatamab
+tdap vaccine
+teclistamab
+temozolomide
+tenapanor
+tenofovir alafenamide
+teprotumumab
+tezepelumab
+thalidomide
+thiotepa
+tislelizumab
+tocilizumab
+tolvaptan
+tralokinumab
+trametinib
+trastuzumab
+trastuzumab deruxtecan
+tremelimumab
+treprostinil
+trofinetide
+tucatinib
+ublituximab
+ubrogepant
+upadacitinib
+ustekinumab
+valbenazine
+valganciclovir
+valproate
+vamorolone
+vasopressin
+vedolizumab
+venetoclax
+vibegron
+vincristine
+voclosporin
+vonoprazan
+vutrisiran
+zanubrutinib
+zilucoplan
+zolbetuximab
+zoster vaccine
+zuclopenthixol
+zuranolone
+
+abraxane = paclitaxel
+abrysvo = rsv vaccine
+actemra = tocilizumab
+acthar = corticotropin
+adacel = tdap vaccine
+adbry = tralokinumab
+adempas = riociguat
+agamree = vamorolone
+aimovig = erenumab
+ajovy = fremanezumab
+altuviiio = efanesoctocog alfa
+amvuttra = vutrisiran
+andembry = garadacimab
+aqvesme = mitapivat
+aranesp = darbepoetin alfa
+arexvy = rsv vaccine
+arikayce = amikacin
+austedo = deutetrabenazine
+austedo xr = deutetrabenazine
+ayvakit = avapritinib
+baxfendy = baxdrostat
+benlysta = belimumab
+biktarvy = bictegravir/emtricitabine/tenofovir alafenamide
+bimzelx = bimekizumab
+blenrep = belantamab mafodotin
+blincyto = blinatumomab
+boostrix = tdap vaccine
+botox = onabotulinumtoxina
+braftovi = encorafenib
+brinsupri = brensocatib
+briumvi = ublituximab
+briviact = brivaracetam
+brukinsa = zanubrutinib
+cabometyx = cabozantinib
+calquence = acalabrutinib
+camzyos = mavacamten
+caplyta = lumateperone
+capvaxive = pneumococcal vaccine
+carvykti = ciltacabtagene autoleucel
+cimzia = certolizumab pegol
+comirnaty = covid-19 vaccine
+cosentyx = secukinumab
+creon = pancrelipase
+cresemba = isavuconazonium
+crysvita = burosumab
+darzalex = daratumumab
+datroway = datopotamab deruxtecan
+dawnzera = donidalorsen
+daybue = trofinetide
+dayvigo = lemborexant
+diacomit = stiripentol
+doptelet = avatrombopag
+dupixent = dupilumab
+ebglyss = lebrikizumab
+ekterly = sebetralstat
+eloctate = efmoroctocog alfa
+elrexfio = elranatamab
+emend = aprepitant
+emgality = galcanezumab
+endari = glutamine
+enhertu = fam-trastuzumab deruxtecan
+entyvio = vedolizumab
+epidiolex = cannabidiol
+erbitux = cetuximab
+erleada = apalutamide
+evenity = romosozumab
+evrysdi = risdiplam
+fabrazyme = agalsidase beta
+fasenra = benralizumab
+faslodex = fulvestrant
+ferriprox = deferiprone
+filspari = sparsentan
+fintepla = fenfluramine
+firdapse = amifampridine
+fluzone = influenza vaccine
+follistim aq = follitropin
+foundayo = orforglipron
+fycompa = perampanel
+gazyva = obinutuzumab
+gemtesa = vibegron
+genotropin = somatropin
+hemlibra = emicizumab
+herceptin = trastuzumab
+ibrance = palbociclib
+ibsrela = tenapanor
+icotyde = icotrokinra
+ilaris = canakinumab
+imbruvica = ibrutinib
+imdelltra = tarlatamab
+imfinzi = durvalumab
+imjudo = tremelimumab
+ingrezza = valbenazine
+inlexzo = gemcitabine
+isturisa = osilodrostat
+jakafi = ruxolitinib
+jascayd = nerandomilast
+journavx = suzetrigine
+kadcyla = ado-trastuzumab emtansine
+kanjinti = trastuzumab
+kerendia = finerenone
+kesimpta = ofatumumab
+kevzara = sarilumab
+keytruda = pembrolizumab
+kineret = anakinra
+kisqali = ribociclib
+kisunla = donanemab
+krystexxa = pegloticase
+kyprolis = carfilzomib
+lenvima = lenvatinib
+leqembi = lecanemab
+leqvio = inclisiran
+livmarli = maralixibat
+lorbrena = lorlatinib
+lovaza = omega-3 acid ethyl esters
+lumakras = sotorasib
+lumryz = sodium oxybate
+lunsumio = mosunetuzumab
+lupkynis = voclosporin
+lynparza = olaparib
+matulane = procarbazine
+mavenclad = cladribine
+mekinist = trametinib
+mektovi = binimetinib
+miebo = perfluorohexyloctane
+movantik = naloxegol
+myqorzo = aficamten
+nemluvio = nemolizumab
+neulasta = pegfilgrastim
+neupro = rotigotine
+nexplanon = etonogestrel
+nubeqa = darolutamide
+nucala = mepolizumab
+nuplazid = pimavanserin
+nurtec odt = rimegepant
+ocrevus = ocrelizumab
+odomzo = sonidegib
+ofev = nintedanib
+ohtuvayre = ensifentrine
+omnipaque = iohexol
+omnitrope = somatropin
+onapgo = apomorphine
+opdivo = nivolumab
+opsumit = macitentan
+opzelura = ruxolitinib
+orencia = abatacept
+orenitram = treprostinil
+orgovyx = relugolix
+oxervate = cenegermin
+padcev = enfortumab vedotin
+palynziq = pegvaliase
+paxlovid = nirmatrelvir/ritonavir
+periogard = chlorhexidine
+perjeta = pertuzumab
+polivy = polatuzumab vedotin
+pomalyst = pomalidomide
+pregnyl = choriogonadotropin
+prevnar = pneumococcal vaccine
+qinlock = ripretinib
+qulipta = atogepant
+quviviq = daridorexant
+recorlev = levoketoconazole
+remodulin = treprostinil
+revlimid = lenalidomide
+revuforj = revumenib
+rezdiffra = resmetirom
+rezurock = belumosudil
+rhapsido = remibrutinib
+rinvoq = upadacitinib
+ruconest = conestat alfa
+rybrevant = amivantamab
+rystiggo = rozanolixizumab
+saphnelo = anifrolumab
+scemblix = asciminib
+shingrix = zoster vaccine
+siliq = brodalumab
+simponi = golimumab
+skyclarys = omaveloxolone
+skyrizi = risankizumab
+skytrofa = lonapegsomatropin
+soliris = eculizumab
+spikevax = covid-19 vaccine
+spinraza = nusinersen
+spravato = esketamine
+stelara = ustekinumab
+tafinlar = dabrafenib
+tagrisso = osimertinib
+takhzyro = lanadelumab
+taltz = ixekizumab
+talvey = talquetamab
+tavalisse = fostamatinib
+tavneos = avacopan
+taxol = paclitaxel
+taxotere = docetaxel
+tecentriq = atezolizumab
+tecfidera = dimethyl fumarate
+tecvayli = teclistamab
+tepezza = teprotumumab
+tezspire = tezepelumab
+topicort = desoximetasone
+tremfya = guselkumab
+trodelvy = sacituzumab govitecan
+trulance = plecanatide
+truqap = capivasertib
+tryngolza = olezarsen
+tryptyr = acoltremon
+tukysa = tucatinib
+tymlos = abaloparatide
+tysabri = natalizumab
+tyvaso = treprostinil
+tyvaso dpi = treprostinil
+ubrelvy = ubrogepant
+udenyca = pegfilgrastim
+ultomiris = ravulizumab
+uplizna = inebilizumab
+uptravi = selexipag
+vabysmo = faricimab
+vectibix = panitumumab
+velcade = bortezomib
+velphoro = sucroferric oxyhydroxide
+venclexta = venetoclax
+verzenio = abemaciclib
+voquezna = vonoprazan
+voyxact = sibeprenlimab
+vumerity = diroximel fumarate
+vyepti = eptinezumab
+vykat xr = diazoxide choline
+vyloy = zolbetuximab
+vyndamax = tafamidis
+wayrilz = rilzabrutinib
+welireg = belzutifan
+winrevair = sotatercept
+xcopri = cenobamate
+xdemvy = lotilaner
+xeomin = incobotulinumtoxina
+xospata = gilteritinib
+xphozah = tenapanor
+xtandi = enzalutamide
+xyrem = sodium oxybate
+yervoy = ipilimumab
+yescarta = axicabtagene ciloleucel
+yutrepia = treprostinil
+zenpep = pancrelipase
+zeposia = ozanimod
+zilbrysq = zilucoplan
+zoladex = goserelin
+zurzuvae = zuranolone
+
+# Combination opioid brands, written by hand so the opioid total can find the
+# opioid's own strength ("Norco 10-325 MG" is 10 mg of hydrocodone). Not reviewed
+# by a pharmacist.
+endocet = oxycodone/acetaminophen
+roxicet = oxycodone/acetaminophen
+primlev = oxycodone/acetaminophen
+percodan = oxycodone/aspirin
+hycet = hydrocodone/acetaminophen
+lorcet = hydrocodone/acetaminophen
+vicoprofen = hydrocodone/ibuprofen
+ultracet = tramadol/acetaminophen
+zubsolv = buprenorphine/naloxone
+bunavail = buprenorphine/naloxone

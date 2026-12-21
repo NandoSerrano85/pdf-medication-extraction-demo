@@ -24,7 +24,7 @@ FieldName = Literal[
 ValidationStatus = Literal["accepted", "needs_review"]
 HumanStatus = Literal["pending", "approved", "rejected", "edited"]
 ProviderName = Literal["offline", "anthropic", "openai"]
-PageKind = Literal["text", "ocr"]
+PageKind = Literal["text", "ocr", "handwriting", "voice"]
 TokenSource = Literal["provider_usage", "char_estimate"]
 
 FIELDS: tuple[FieldName, ...] = (
@@ -109,6 +109,60 @@ class Medication(BaseModel):
         return getattr(self, name)
 
 
+class PatientDecision(BaseModel):
+    """The patient name a person confirmed or corrected for this packet.
+
+    Kept on the review copy only. The pipeline never writes one.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    # What the reader had found, or None when it found no name.
+    read: str | None = None
+    action: Literal["confirmed", "corrected"]
+    by: str
+    by_name: str | None = None
+    at: str
+
+
+class WrittenOrder(BaseModel):
+    """Marks a medication a doctor wrote in the app, not one read from a page.
+
+    Kept on the review copy only. See medextract.orders.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    medication_id: str
+    by: str
+    by_name: str | None = None
+    at: str
+
+
+class PriorAuth(BaseModel):
+    """A prior authorization request a person prepared for one medication.
+
+    Only what the person typed is kept. The rest of the request is built
+    from the packet each time it is shown. See medextract.priorauth.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    medication_id: str
+    # The order as it read when the request was prepared (physician.prescription_key).
+    order_key: str
+    urgency: Literal["standard", "urgent"] = "standard"
+    reason: str
+    tried: str = ""
+    diagnosis: str = ""
+    quantity: str = ""
+    by: str
+    by_name: str | None = None
+    by_role: str | None = None
+    at: str
+
+
 class Extraction(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -124,9 +178,18 @@ class Extraction(BaseModel):
     medications: list[Medication]
     usage: UsageRecord
     warnings: list[str] = Field(default_factory=list)
+    # A person's choice of the patient's name. See medextract.patientname.
+    patient_decision: PatientDecision | None = None
+    # Orders a doctor wrote in the app and prior authorization requests a
+    # person prepared. On the review copy only. The pipeline never writes one.
+    written_orders: list[WrittenOrder] = Field(default_factory=list)
+    prior_auths: list[PriorAuth] = Field(default_factory=list)
     # Word boxes for scanned pages, keyed by page number. Set by extraction and
     # written to ocr_boxes.json, never to the extraction JSON or its schema.
     ocr_words: dict[str, list[dict]] = Field(default_factory=dict, exclude=True)
+    # Timed transcript segments for a voice note. Written to
+    # voice_segments.json, never to the extraction JSON or its schema.
+    voice_segments: list[dict] = Field(default_factory=list, exclude=True)
 
 
 class AuditEvent(BaseModel):
@@ -138,8 +201,57 @@ class AuditEvent(BaseModel):
     case_id: str
     medication_id: str | None
     field: str | None
-    action: Literal["edit", "approve", "reject", "undo", "reset", "route"]
+    action: Literal[
+        "edit",
+        "approve",
+        "reject",
+        "undo",
+        "reset",
+        "route",
+        "confirm_check",
+        "reopen_check",
+        # A doctor's calls. See medextract.physician.
+        "clear_warning",
+        "restore_warning",
+        "sign_off",
+        "withdraw_sign_off",
+        "confirm_prescription",
+        "dispute_prescription",
+        "reopen_prescription",
+        # A person's choice of the patient's name. See medextract.patientname.
+        "confirm_patient",
+        "correct_patient",
+        "undo_patient",
+        # A person's change to which patient record a packet is in.
+        # See medextract.patientindex.
+        "merge_patient",
+        "split_patient",
+        "place_patient",
+        "apart_patient",
+        "undo_patient_link",
+        # A try at sending the settled list outward. See medextract.outbound.
+        "send",
+        "send_failed",
+        # An order a doctor wrote in the app. See medextract.orders.
+        "add_order",
+        "cancel_order",
+        # A prior authorization request. See medextract.priorauth.
+        "prepare_prior_auth",
+        "withdraw_prior_auth",
+    ]
     old_value: str | None = None
     new_value: str | None = None
     old_human_status: str | None = None
     new_human_status: str | None = None
+    # For confirm_check and reopen_check: which medication history check.
+    # For a warning or a prescription answer: the key of what was answered.
+    check_key: str | None = None
+    # The reason a doctor gave for clearing a warning or disputing an order.
+    note: str | None = None
+    # Who signed the entry and the signature itself. See ``medextract.signing``.
+    # Entries written before signatures were added have none.
+    signer_name: str | None = None
+    signer_role: str | None = None
+    signature: str | None = None
+    signature_prev: str | None = None
+    signature_key: str | None = None

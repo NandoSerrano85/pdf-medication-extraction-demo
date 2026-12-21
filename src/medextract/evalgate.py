@@ -37,7 +37,7 @@ from typing import Any
 from medextract.evalscore import _align, _gold_row, _outcome, _pred_row
 from medextract.gatestats import Proportion, mcnemar_exact, proportion
 from medextract.models import FIELDS
-from medextract.paths import config_dir, ground_truth_dir, output_dir
+from medextract.paths import config_dir, ground_truth_dir, output_dir, read_text
 from medextract.pipeline import load_manifest
 
 MARKER = "<!-- medextract-eval-gate -->"
@@ -224,7 +224,7 @@ def grade_outputs(
         checks.extend(
             grade_case(
                 json.loads(truth_path.read_text(encoding="utf-8")),
-                json.loads(extraction_path.read_text(encoding="utf-8")),
+                json.loads(read_text(extraction_path)),
                 case.get("set") or "core",
             )
         )

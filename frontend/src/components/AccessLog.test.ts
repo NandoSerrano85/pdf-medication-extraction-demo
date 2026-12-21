@@ -14,11 +14,29 @@ describe("describeAccess", () => {
       "adjuster was refused (review)",
     );
   });
-  it("tells a copied list from a downloaded one", () => {
-    const entry = { ...base, user: "nurse", case_id: "case-a", detail: "pharmacy" };
-    expect(describeAccess({ ...entry, action: "copy" })).toBe("nurse copied the pharmacy list for case-a");
-    expect(describeAccess({ ...entry, action: "export" })).toBe(
-      "nurse downloaded the pharmacy list for case-a",
+});
+
+describe("describeAccess, sign-in and log entries", () => {
+  it("shows the address a sign-in came from", () => {
+    expect(describeAccess({ ...base, user: "nurse", action: "login", addr: "203.0.113.9" })).toBe(
+      "nurse signed in from 203.0.113.9",
+    );
+    expect(describeAccess({ ...base, user: "nurse", action: "login" })).toBe("nurse signed in");
+  });
+  it("tells an idle sign-out from one the person asked for", () => {
+    expect(describeAccess({ ...base, user: "nurse", action: "logout", detail: "idle" })).toBe(
+      "nurse was signed out after no activity",
+    );
+  });
+  it("names highlight lookups, log reads and sessions ended by an operator", () => {
+    expect(
+      describeAccess({ ...base, user: "nurse", action: "locate", case_id: "case-a", page: 2 }),
+    ).toBe("nurse looked up a value on case-a page 2");
+    expect(describeAccess({ ...base, user: "admin", action: "view_access_log" })).toBe(
+      "admin read the access log",
+    );
+    expect(describeAccess({ ...base, user: null, action: "sessions_ended", detail: "nurse" })).toBe(
+      "open sessions were ended for nurse",
     );
   });
 });

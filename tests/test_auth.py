@@ -61,8 +61,10 @@ def test_everything_but_health_needs_a_session(tmp_path):
     for path in PROTECTED_GETS:
         assert client.get(path).status_code == 401, path
     assert client.post("/api/cases/mini-case/reset").status_code == 401
-    located = client.post("/api/cases/mini-case/locate", json={"page": 1, "text": "Lisinopril"})
-    assert located.status_code == 401
+    locate = client.post("/api/cases/mini-case/locate", json={"page": 1, "q": "Lisinopril"})
+    assert locate.status_code == 401
+    # The text looked for never travels in an address, where logs would keep it.
+    assert client.get("/api/cases/mini-case/locate?page=1&q=Lisinopril").status_code in {401, 405}
     decision = client.post(
         "/api/cases/mini-case/decisions",
         json={"medication_id": "x", "field": "dose", "action": "approve"},
@@ -181,3 +183,189 @@ def test_a_removed_account_loses_its_session(tmp_path):
     time.sleep(0.02)
     users.write_text("users: []\n", encoding="utf-8")
     assert client.get("/api/me").status_code == 401
+
+
+# -- idle sign-out, ending a session on the server, and the newer log entries --
+
+
+def _cookie_session(client):
+    from medextract.auth import COOKIE, open_session
+
+    return open_session(client.cookies.get(COOKIE), b"test-secret-key-for-sessions-0001")
+
+
+def _secret_client(tmp_path, monkeypatch, user="nurse"):
+    """A client whose signing key the test knows, so it can make old cookies."""
+
+    monkeypatch.setenv("MEDEXTRACT_SECRET", "test-secret-key-for-sessions-0001")
+    return _client(tmp_path, user=user)
+
+
+def _age_cookie(client, *, seen_ago: int, username: str = "nurse") -> None:
+    """Replace the cookie with the same session, last seen ``seen_ago`` seconds back."""
+
+    from medextract.auth import COOKIE
+
+    session = _cookie_session(client)
+    user = User(username=username, name="", role="clinician")
+    token = issue_session(
+        user, b"test-secret-key-for-sessions-0001", now=time.time() - seen_ago, renew=session
+    )
+    client.cookies.clear()
+    # Same domain and path as the server's own cookie, so a renewal replaces it.
+    client.cookies.set(COOKIE, token, domain="testserver.local", path="/")
+
+
+def test_a_session_ends_after_fifteen_idle_minutes():
+    from medextract.auth import open_session
+
+    user = User(username="nurse", name="Noor", role="clinician")
+    token = issue_session(user, b"key")
+    assert open_session(token, b"key", now=time.time() + 14 * 60) is not None
+    assert open_session(token, b"key", now=time.time() + 16 * 60) is None
+    assert read_session(token, b"key", now=time.time() + 16 * 60) is None
+
+
+def test_idle_minutes_come_from_the_environment(monkeypatch):
+    from medextract.auth import idle_seconds, open_session
+
+    assert idle_seconds() == 15 * 60
+    monkeypatch.setenv("MEDEXTRACT_IDLE_MINUTES", "5")
+    assert idle_seconds() == 300
+    token = issue_session(User(username="nurse", name="", role="clinician"), b"key")
+    assert open_session(token, b"key", now=time.time() + 6 * 60) is None
+    monkeypatch.setenv("MEDEXTRACT_IDLE_MINUTES", "0")
+    try:
+        idle_seconds()
+    except RuntimeError as exc:
+        assert "more than zero" in str(exc)
+    else:
+        raise AssertionError("an idle time of zero must be refused")
+
+
+def test_an_idle_browser_is_signed_out_by_the_server(tmp_path, monkeypatch):
+    client = _secret_client(tmp_path, monkeypatch)
+    assert client.get("/api/me").json()["idle_seconds"] == 15 * 60
+    _age_cookie(client, seen_ago=14 * 60)
+    assert client.get("/api/cases").status_code == 200
+    _age_cookie(client, seen_ago=16 * 60)
+    before = len(_log(tmp_path))
+    assert client.get("/api/cases").status_code == 401
+    assert client.get("/api/me").status_code == 401
+    # Written to the log once, however many requests the idle browser sends.
+    added = _log(tmp_path)[before:]
+    assert [(e["action"], e["user"], e["detail"]) for e in added] == [("logout", "nurse", "idle")]
+
+
+def test_activity_renews_the_session_but_never_past_eight_hours(tmp_path, monkeypatch):
+    client = _secret_client(tmp_path, monkeypatch)
+    first = _cookie_session(client)
+    # A request soon after sign-in does not rewrite the cookie.
+    assert "set-cookie" not in client.get("/api/me").headers
+    _age_cookie(client, seen_ago=10 * 60)
+    response = client.get("/api/cases")
+    assert "medextract_session" in response.headers["set-cookie"]
+    assert "HttpOnly" in response.headers["set-cookie"]
+    renewed = _cookie_session(client)
+    assert renewed.sid == first.sid
+    assert renewed.expires == first.expires
+    assert renewed.issued == first.issued
+    assert time.time() - renewed.seen < 5
+    # A page image is a plain Response. It renews the session too.
+    _age_cookie(client, seen_ago=10 * 60)
+    assert "set-cookie" in client.get("/api/cases/mini-case/pages/1.png").headers
+
+
+def test_a_copied_cookie_stops_working_after_sign_out(tmp_path):
+    from medextract.auth import COOKIE
+
+    client = _client(tmp_path)
+    copied = client.cookies.get(COOKIE)
+    assert client.post("/api/logout").status_code == 200
+    client.cookies.clear()
+    client.cookies.set(COOKIE, copied)
+    assert client.get("/api/cases").status_code == 401
+    # A new sign-in by the same person works.
+    client.cookies.clear()
+    sign_in(client, "nurse")
+    assert client.get("/api/cases").status_code == 200
+
+
+def test_an_operator_can_end_one_persons_sessions_or_everyones(tmp_path, monkeypatch):
+    from medextract.auth import SessionEnds
+
+    nurse = _client(tmp_path)
+    reviews = tmp_path / "review"
+    past = time.time() - 30
+    # Sessions that began before the cut-off are ended. These began after it.
+    SessionEnds(reviews).end_user("nurse", now=past)
+    assert nurse.get("/api/cases").status_code == 200
+
+    monkeypatch.setattr(SessionEnds, "_CACHE_SECONDS", 0.0)
+    SessionEnds(reviews).end_user("adjuster", now=time.time() + 1)
+    assert nurse.get("/api/cases").status_code == 200
+    SessionEnds(reviews).end_user("nurse", now=time.time() + 1)
+    assert nurse.get("/api/cases").status_code == 401
+
+    other = _client(tmp_path, user="adjuster")
+    SessionEnds(reviews).end_all(now=time.time() + 1)
+    assert other.get("/api/cases").status_code == 401
+
+
+def test_sessions_command_ends_sessions_and_logs_it(tmp_path, monkeypatch, capsys):
+    from medextract.auth import SessionEnds
+    from medextract.cli import main
+
+    client = _client(tmp_path)
+    monkeypatch.setenv("MEDEXTRACT_REVIEW", str(tmp_path / "review"))
+    monkeypatch.setattr(SessionEnds, "_CACHE_SECONDS", 0.0)
+    assert main(["sessions", "end", "--user", "Nurse"]) == 0
+    assert "nurse" in capsys.readouterr().out
+    assert client.get("/api/cases").status_code == 401
+    assert _log(tmp_path)[-1]["action"] == "sessions_ended"
+    assert _log(tmp_path)[-1]["detail"] == "nurse"
+
+
+def test_sign_ins_are_logged_with_their_network_address(tmp_path, monkeypatch):
+    client = _client(tmp_path, user=None)
+    client.post("/api/login", json={"username": "nurse", "password": "wrong"})
+    sign_in(client, "nurse")
+    failed, ok = _log(tmp_path)[-2:]
+    assert (failed["action"], ok["action"]) == ("login_failed", "login")
+    assert failed["addr"] == ok["addr"] == "testclient"
+    # A forwarded address is believed only when a proxy is declared.
+    client.post(
+        "/api/login",
+        json={"username": "nurse", "password": PASSWORDS["nurse"]},
+        headers={"X-Forwarded-For": "203.0.113.9"},
+    )
+    assert _log(tmp_path)[-1]["addr"] == "testclient"
+    monkeypatch.setenv("MEDEXTRACT_TRUST_FORWARDED", "1")
+    client.post(
+        "/api/login",
+        json={"username": "nurse", "password": PASSWORDS["nurse"]},
+        headers={"X-Forwarded-For": "198.51.100.1, 203.0.113.9"},
+    )
+    assert _log(tmp_path)[-1]["addr"] == "203.0.113.9"
+
+
+def test_highlight_lookups_and_log_reads_are_logged(tmp_path):
+    client = _client(tmp_path)
+    looked = client.post("/api/cases/mini-case/locate", json={"page": 1, "q": "Lisinopril"})
+    assert looked.status_code == 200
+    entry = _log(tmp_path)[-1]
+    assert (entry["action"], entry["case_id"], entry["page"]) == ("locate", "mini-case", 1)
+    # The text that was looked for is not kept.
+    assert "Lisinopril" not in json.dumps(entry)
+
+    admin = _client(tmp_path, user="admin")
+    assert admin.get("/api/access-log").status_code == 200
+    entry = _log(tmp_path)[-1]
+    assert (entry["action"], entry["user"]) == ("view_access_log", "admin")
+
+
+def test_an_idle_sign_out_is_named_in_the_log(tmp_path):
+    client = _client(tmp_path)
+    assert client.post("/api/logout?reason=idle").status_code == 200
+    entry = _log(tmp_path)[-1]
+    assert (entry["action"], entry["detail"]) == ("logout", "idle")

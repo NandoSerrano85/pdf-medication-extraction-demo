@@ -1,0 +1,71 @@
+# Drug class names for the "Ask about this packet" lookup.
+#
+# A packet says "metoprolol", a person asks "which beta blocker". Each entry
+# gives the ways people name a class and the generic drugs in it, so a
+# question that names the class also looks for its drugs.
+#
+# This list was written by hand from general knowledge of commonly prescribed
+# drugs in the United States. No pharmacist has reviewed it and it is not
+# complete. It is used only to find passages and to tell the model which drug
+# on a passage belongs to the class asked about. It does not drive any
+# warning: those classes are in clinical_rules.yaml. The fuller source is
+# RxClass, from the US National Library of Medicine. Loading it is not built.
+#
+# Every member must be a generic name in drug_dictionary.txt (a test checks).
+version: 1
+
+classes:
+  - names: [beta blocker, betablocker]
+    members: [metoprolol, atenolol, carvedilol, propranolol, bisoprolol, nebivolol, labetalol, nadolol, acebutolol, sotalol]
+  - names: [ace inhibitor, acei]
+    members: [lisinopril, enalapril, ramipril, benazepril, captopril, quinapril, fosinopril]
+  - names: [arb, angiotensin receptor blocker]
+    members: [losartan, valsartan, olmesartan, irbesartan, candesartan, telmisartan]
+  - names: [calcium channel blocker]
+    members: [amlodipine, diltiazem, verapamil, nifedipine, felodipine]
+  - names: [diuretic, water pill, fluid pill]
+    members: [furosemide, hydrochlorothiazide, chlorthalidone, spironolactone, bumetanide, torsemide, triamterene, metolazone]
+  - names: [statin, cholesterol medicine, cholesterol medication, cholesterol drug]
+    members: [atorvastatin, simvastatin, rosuvastatin, pravastatin, lovastatin, pitavastatin, ezetimibe]
+  - names: [blood thinner, anticoagulant]
+    members: [warfarin, apixaban, rivaroxaban, dabigatran, edoxaban, enoxaparin, heparin]
+  - names: [antiplatelet]
+    members: [clopidogrel, aspirin, ticagrelor, prasugrel]
+  - names: [blood pressure medicine, blood pressure medication, blood pressure drug, blood pressure pill, antihypertensive]
+    members: [metoprolol, atenolol, carvedilol, lisinopril, enalapril, ramipril, benazepril, losartan, valsartan, olmesartan, irbesartan, amlodipine, diltiazem, hydrochlorothiazide, chlorthalidone, spironolactone, hydralazine, clonidine]
+  - names: [diabetes medicine, diabetes medication, diabetes drug, diabetic medicine, diabetic medication, antidiabetic, blood sugar medicine, blood sugar medication]
+    members: [metformin, glipizide, glimepiride, glyburide, sitagliptin, linagliptin, empagliflozin, dapagliflozin, canagliflozin, pioglitazone, liraglutide, semaglutide, dulaglutide, insulin glargine, insulin lispro, insulin aspart]
+  - names: [insulin]
+    members: [insulin glargine, insulin lispro, insulin aspart, insulin detemir, insulin degludec]
+  - names: [opioid, narcotic, opiate]
+    members: [codeine, fentanyl, hydrocodone, hydromorphone, methadone, morphine, oxycodone, oxymorphone, tapentadol, tramadol, buprenorphine]
+  - names: [benzodiazepine, benzo]
+    members: [alprazolam, clonazepam, diazepam, lorazepam, temazepam, chlordiazepoxide]
+  - names: [sleep aid, sleep medicine, sleep medication, sleeping pill]
+    members: [zolpidem, zaleplon, eszopiclone, temazepam, trazodone, melatonin]
+  - names: [muscle relaxant, muscle relaxer]
+    members: [cyclobenzaprine, methocarbamol, tizanidine, baclofen, carisoprodol, metaxalone]
+  - names: [nsaid, anti inflammatory, antiinflammatory]
+    members: [ibuprofen, naproxen, meloxicam, diclofenac, celecoxib, ketorolac, indomethacin]
+  - names: [pain medicine, pain medication, painkiller, pain killer, pain reliever, analgesic]
+    members: [acetaminophen, ibuprofen, naproxen, meloxicam, diclofenac, celecoxib, tramadol, oxycodone, hydrocodone, morphine, codeine, gabapentin]
+  - names: [antidepressant, ssri, snri]
+    members: [sertraline, fluoxetine, citalopram, escitalopram, paroxetine, venlafaxine, duloxetine, bupropion, mirtazapine, trazodone, amitriptyline, nortriptyline]
+  - names: [antipsychotic]
+    members: [quetiapine, olanzapine, risperidone, aripiprazole, haloperidol, ziprasidone]
+  - names: [seizure medicine, seizure medication, anticonvulsant, antiepileptic, nerve pain medicine, nerve pain medication]
+    members: [gabapentin, pregabalin, levetiracetam, lamotrigine, topiramate, carbamazepine, phenytoin, divalproex]
+  - names: [steroid, corticosteroid]
+    members: [prednisone, prednisolone, methylprednisolone, dexamethasone, hydrocortisone, budesonide, fluticasone]
+  - names: [inhaler, bronchodilator]
+    members: [albuterol, levalbuterol, tiotropium, ipratropium, salmeterol, formoterol, budesonide, fluticasone]
+  - names: [antibiotic]
+    members: [amoxicillin, azithromycin, cephalexin, doxycycline, ciprofloxacin, levofloxacin, clindamycin, nitrofurantoin, metronidazole, penicillin]
+  - names: [acid reducer, proton pump inhibitor, ppi, heartburn medicine, heartburn medication, reflux medicine, reflux medication]
+    members: [omeprazole, pantoprazole, esomeprazole, lansoprazole, famotidine]
+  - names: [thyroid medicine, thyroid medication]
+    members: [levothyroxine, liothyronine, methimazole]
+  - names: [antihistamine, allergy medicine, allergy medication]
+    members: [cetirizine, loratadine, fexofenadine, diphenhydramine, hydroxyzine]
+  - names: [nausea medicine, nausea medication, antiemetic]
+    members: [ondansetron, promethazine, metoclopramide, prochlorperazine]

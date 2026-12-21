@@ -1,7 +1,13 @@
-import { useState } from "react";
-import { fieldText, formatWhen } from "../lib/format";
+import { useState, type ReactNode } from "react";
+import { displayValue } from "../lib/format";
 import type { CaseDetail, Evidence, FieldKey, Medication } from "../types";
+import { ChangeLogButton } from "./ChangeLog";
 import { Findings } from "./Findings";
+import { History } from "./History";
+import { Opioids } from "./Opioids";
+import { Packet } from "./Packet";
+import { RecordLinks } from "./RecordLinks";
+import { tallMan } from "../lib/tallMan";
 
 interface Props {
   detail: CaseDetail;
@@ -10,6 +16,8 @@ interface Props {
   onFocus: (medication: Medication, field: FieldKey) => void;
   onEvidence: (evidence: Evidence) => void;
   onRoute: (status: "clinical_review" | "ready", note: string) => Promise<void>;
+  // The buttons that switch this column between screens.
+  tabs?: ReactNode;
 }
 
 // What the adjuster needs to know before routing: how much is still open.
@@ -26,13 +34,7 @@ export function evidenceCounts(detail: CaseDetail) {
   };
 }
 
-// The same wording the clinical screen uses, so a date or a drug name never
-// reads one way on one screen and another way on the next.
-function show(medication: Medication, field: FieldKey): string {
-  return fieldText(field, medication[field].raw, medication[field].normalized) || "—";
-}
-
-export function AdjusterColumn({ detail, canRoute, selectedId, onFocus, onEvidence, onRoute }: Props) {
+export function AdjusterColumn({ detail, canRoute, selectedId, onFocus, onEvidence, onRoute, tabs }: Props) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -54,6 +56,7 @@ export function AdjusterColumn({ detail, canRoute, selectedId, onFocus, onEviden
 
   return (
     <aside className="review adjuster">
+      {tabs}
       <section className="findings">
         <div className="med-head">
           <h3>Case status</h3>
@@ -61,8 +64,7 @@ export function AdjusterColumn({ detail, canRoute, selectedId, onFocus, onEviden
         </div>
         {route.by ? (
           <p className="findings-note">
-            By {route.by}
-            {route.ts ? `, ${formatWhen(route.ts)}` : ""}
+            By {route.by} on {route.ts?.replace("T", " ").replace("+00:00", " UTC")}
             {route.note ? `. Note: ${route.note}` : ""}
           </p>
         ) : null}
@@ -95,6 +97,7 @@ export function AdjusterColumn({ detail, canRoute, selectedId, onFocus, onEviden
                 <dt>{fact.label}</dt>
                 <dd>
                   {fact.value}
+                  {fact.page ? (
                   <button
                     type="button"
                     className="page-chip"
@@ -102,13 +105,14 @@ export function AdjusterColumn({ detail, canRoute, selectedId, onFocus, onEviden
                       onEvidence({
                         medication_id: null,
                         medication_name: fact.label,
-                        page: fact.page,
+                        page: fact.page || 1,
                         source_text: fact.source_text,
                       })
                     }
                   >
                     Page {fact.page}
                   </button>
+                  ) : null}
                 </dd>
               </div>
             ))}
@@ -116,7 +120,10 @@ export function AdjusterColumn({ detail, canRoute, selectedId, onFocus, onEviden
         )}
       </section>
 
+      <Packet packet={detail.packet} onEvidence={onEvidence} />
       <Findings findings={detail.findings} onEvidence={onEvidence} />
+      <Opioids view={detail.opioids} onEvidence={onEvidence} />
+      <History history={detail.history} onEvidence={onEvidence} />
 
       <section className="findings">
         <div className="med-head">
@@ -136,21 +143,19 @@ export function AdjusterColumn({ detail, canRoute, selectedId, onFocus, onEviden
               <tr key={medication.id} className={medication.id === selectedId ? "selected" : ""}>
                 <td>
                   <strong>
-                    {show(medication, "medication_name")}
+                    {tallMan(displayValue(medication.medication_name.raw, medication.medication_name.normalized))}
                   </strong>
-                  <span>{show(medication, "prescriber")}</span>
-                  {medication.review_required ? (
-                    <span className="pill warn">Waiting for clinical review</span>
-                  ) : null}
+                  <span>{displayValue(medication.prescriber.raw, medication.prescriber.normalized)}</span>
+                  {medication.review_required ? <span className="pill warn">Needs review</span> : null}
                   {medication.medication_name.human_status === "rejected" ? (
-                    <span className="pill bad">Marked wrong</span>
+                    <span className="pill bad">Rejected</span>
                   ) : null}
                 </td>
                 <td>
-                  {show(medication, "dose")}
-                  <span>{show(medication, "frequency")}</span>
+                  {displayValue(medication.dose.raw, medication.dose.normalized)}
+                  <span>{displayValue(medication.frequency.raw, medication.frequency.normalized)}</span>
                 </td>
-                <td>{show(medication, "start_date")}</td>
+                <td>{displayValue(medication.start_date.raw, medication.start_date.normalized)}</td>
                 <td>
                   {medication.source_page ? (
                     <button
@@ -177,17 +182,18 @@ export function AdjusterColumn({ detail, canRoute, selectedId, onFocus, onEviden
         <p className="findings-note">
           Routing records where the case goes next. It does not approve or deny the request.
         </p>
-        {failure ? <div className="banner bad">{failure}</div> : null}
+        {failure ? <div className="banner bad" role="alert">{failure}</div> : null}
         {canRoute ? (
           <>
-            <textarea
-              aria-label="Note for the next reader"
-              placeholder="Note for the next reader (optional)"
-              value={note}
-              maxLength={500}
-              rows={2}
-              onChange={(event) => setNote(event.target.value)}
-            />
+            <label className="named-field">
+              <span>Note for the next reader (optional)</span>
+              <textarea
+                value={note}
+                maxLength={500}
+                rows={2}
+                onChange={(event) => setNote(event.target.value)}
+              />
+            </label>
             <div className="actions">
               <button
                 type="button"
@@ -204,7 +210,7 @@ export function AdjusterColumn({ detail, canRoute, selectedId, onFocus, onEviden
                 title={
                   counts.waiting > 0
                     ? "Values are still waiting for clinical review"
-                    : "Every value has passed the checks or been reviewed"
+                    : "Every extracted value is accepted or reviewed"
                 }
                 onClick={() => send("ready")}
               >
@@ -222,6 +228,16 @@ export function AdjusterColumn({ detail, canRoute, selectedId, onFocus, onEviden
           <p className="empty">Only the adjuster role can route a case.</p>
         )}
       </section>
+
+      <div className="log-bar">
+        <ChangeLogButton
+          audit={detail.audit}
+          signatures={detail.signatures}
+          medications={detail.extraction.medications}
+        />
+        <span className="findings-note">Who confirmed or changed what, signed.</span>
+      </div>
+      <RecordLinks caseId={detail.extraction.case_id} audit={detail.audit} />
     </aside>
   );
 }

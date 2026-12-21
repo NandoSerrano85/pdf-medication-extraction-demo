@@ -1,10 +1,22 @@
-.venv
-.git
+# Start from nothing, then name what an image may contain. A new file in the
+# repository, such as a key or a patient document, stays out unless it is
+# listed here.
+*
+!pyproject.toml
+!README.md
+!requirements-lock.txt
+!src/
+!config/
+!schema/
+!data/
+!frontend/
+!docker/
 frontend/node_modules
 frontend/dist
-outputs
 data/review
+data/inbox/*
+data/benchmarks
 **/__pycache__
-.pytest_cache
-.ruff_cache
-reports/ci
+**/*.key
+**/*.pem
+**/.env*

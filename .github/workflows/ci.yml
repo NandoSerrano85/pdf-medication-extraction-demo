@@ -4,21 +4,24 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
-      - uses: actions/setup-node@v4
+          python-version: "3.14"
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Install Tesseract
-        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr libgl1
       - name: Install Python package
         run: pip install -e ".[dev]"
       - name: Lint
@@ -30,8 +33,28 @@ jobs:
           python -m medextract extract --all --provider offline
           python -m medextract eval --output reports/ci
           python -m medextract rules
+          python -m medextract history
+          python -m medextract scorecard
       - name: Frontend typecheck and tests
         run: |
           npm --prefix frontend ci
           npm --prefix frontend run typecheck
           npm --prefix frontend test
+
+  stack:
+    # Builds the three images and checks the running containers: encrypted
+    # connections only, no root, no secrets in images, values stored as
+    # ciphertext, logs that show tampering.
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - name: Install Python package
+        run: pip install -e ".[dev]"
+      - name: Database image on its own
+        run: bash scripts/test_db.sh
+      - name: Whole stack, built and started
+        run: bash scripts/stack_smoke.sh

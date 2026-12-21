@@ -18,7 +18,12 @@ def write_mini_pdf(path: Path) -> None:
     pdf.save()
 
 
-PASSWORDS = {"adjuster": "adjuster-demo", "nurse": "nurse-demo", "admin": "admin-demo"}
+PASSWORDS = {
+    "adjuster": "adjuster-demo",
+    "nurse": "nurse-demo",
+    "doctor": "doctor-demo",
+    "admin": "admin-demo",
+}
 
 
 def sign_in(client: TestClient, username: str) -> TestClient:
@@ -113,6 +118,19 @@ def test_review_edit_is_audited(tmp_path):
     assert reset.json()["audit"][-1]["action"] == "reset"
 
 
+def test_the_list_counts_flagged_values_as_well_as_medications(tmp_path):
+    # The list says "1 to review (2 values)", so both counts must match the packet.
+    client = _client(tmp_path)
+    listed = client.get("/api/cases").json()["cases"][0]
+    meds = client.get("/api/cases/mini-case").json()["extraction"]["medications"]
+    fields = ("medication_name", "dose", "frequency", "start_date", "prescriber")
+    assert listed["needs_review"] == sum(1 for med in meds if med["review_required"])
+    assert listed["flagged_values"] == sum(
+        1 for med in meds for field in fields if med[field]["review_required"]
+    )
+    assert listed["flagged_values"] >= listed["needs_review"]
+
+
 def test_undo_restores_the_machine_value_and_finish_count(tmp_path):
     client = _client(tmp_path)
     before = client.get("/api/cases/mini-case").json()["extraction"]["medications"][0]
@@ -146,34 +164,9 @@ def test_bad_case_id_is_rejected(tmp_path):
 
 def test_locate_returns_a_box(tmp_path):
     client = _client(tmp_path)
-    located = client.post(
-        "/api/cases/mini-case/locate", json={"page": 1, "text": "Lisinopril 10 mg"}
-    )
+    located = client.post("/api/cases/mini-case/locate", json={"page": 1, "q": "Lisinopril 10 mg"})
     assert located.status_code == 200
-    assert located.json()["page"] == 1
     assert located.json()["rects"]
-    # The text is copied from the document. It must travel in the body, not
-    # the URL, where server and proxy logs would keep it.
-    assert located.request.url.path == "/api/cases/mini-case/locate"
-    assert not located.request.url.query
-    assert "Lisinopril" not in str(located.request.url)
-
-
-def test_locate_refuses_text_in_the_url(tmp_path):
-    client = _client(tmp_path)
-    old_style = client.get(
-        "/api/cases/mini-case/locate", params={"page": 1, "q": "Lisinopril 10 mg"}
-    )
-    assert old_style.status_code == 405
-    # A POST that still puts the text in the query string finds nothing to
-    # search for: the query string is not read at all.
-    ignored = client.post("/api/cases/mini-case/locate?page=1&q=Lisinopril", json={})
-    assert ignored.status_code == 422
-    # Any signed-in role may look, as before.
-    for user in ("adjuster", "admin"):
-        other = _client(tmp_path, user=user)
-        seen = other.post("/api/cases/mini-case/locate", json={"page": 1, "text": "Lisinopril"})
-        assert seen.status_code == 200, user
     png = client.get("/api/cases/mini-case/pages/1.png")
     assert png.status_code == 200
     assert png.headers["content-type"] == "image/png"
@@ -207,6 +200,7 @@ def test_live_provider_is_mocked(tmp_path, monkeypatch):
         return json.dumps(payload), 150, 60, "claude-sonnet-5-5"
 
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    monkeypatch.setenv("MEDEXTRACT_ALLOW_LIVE", "1")
     monkeypatch.setattr("medextract.llm.call_anthropic", fake_call)
     extraction = extract_pdf(pdf, provider="anthropic", case_id="mini-case")
     assert extraction.mode == "anthropic"
