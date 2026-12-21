@@ -320,6 +320,17 @@ def test_passages_are_embedded_once_for_a_packet(monkeypatch, okonkwo):
     assert [len(batch) for batch in sent] == [len(found), 1, 1]
 
 
+def test_a_long_passage_is_cut_before_it_is_embedded(monkeypatch):
+    # The service refuses more than 512 word pieces, and one refusal turned
+    # the lookup by meaning off for the whole packet.
+    sent = _meaning(monkeypatch)
+    long_page = "\n".join(f"1982-06-{day:02d}T01:50:53-04:00" for day in range(1, 29))
+    found = [assistant.Passage(page=1, text=long_page), assistant.Passage(page=1, text="warfarin")]
+    assistant.retrieve_by_meaning("blood thinner?", found)
+    assert len(long_page) > assistant.EMBED_CHARS
+    assert max(len(text) for text in sent[0]) <= assistant.EMBED_CHARS
+
+
 def test_nothing_close_in_words_or_meaning_does_not_ask_the_model(monkeypatch, okonkwo):
     asked = _model(monkeypatch, "should never be used")
     _meaning(monkeypatch)

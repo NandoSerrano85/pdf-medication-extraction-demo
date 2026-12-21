@@ -33,5 +33,12 @@ ENV LLAMA_ARG_MODEL=/srv/model/model.gguf \
     LLAMA_ARG_CTX_SIZE=512 \
     LLAMA_ARG_NO_WEBUI=1 \
     HOME=/tmp
+# The same entry point as the model service (docker/llm/serve.sh). With
+# MODEL_STORE_URL set to the bucket plus a folder of its own, for example
+# https://<account>.r2.cloudflarestorage.com/<bucket>/embed, a tuned
+# embedding file published there with scripts/publish_model.sh replaces the
+# built-in one without a rebuild. Without it, the built-in file, as before.
+COPY docker/llm/store.sh docker/llm/serve.sh /srv/bin/
+ENTRYPOINT ["/bin/bash", "/srv/bin/serve.sh"]
 USER 65534:65534
 EXPOSE 8080
