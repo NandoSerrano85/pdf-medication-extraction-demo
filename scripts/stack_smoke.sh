@@ -146,6 +146,11 @@ quiet_grep "Secure" <(curl_ca --include --output - --header 'content-type: appli
   --data "{\"username\":\"admin\",\"password\":\"$(password_of admin)\",\"code\":\"$(code_of admin)\"}" "$BASE/api/login" | grep -i '^set-cookie') \
   && pass "the session cookie is HTTPS-only" || fail "cookie is not Secure"
 
+# Nurses see only patients assigned to them; an admin lets this one see all.
+[[ "$(login admin "$(password_of admin)")" == "200" ]] || fail "admin sign-in refused"
+code="$(curl_ca --output /dev/null --write-out '%{http_code}' --cookie "$WORK/admin.jar" \
+  --header 'content-type: application/json' --data '{"action":"all_patients"}' "$BASE/api/accounts/nurse")"
+[[ "$code" == "200" ]] && pass "an admin lets the nurse see every patient" || fail "see-all returned $code"
 case_id="$(curl_ca --fail --cookie "$WORK/nurse.jar" "$BASE/api/cases" | python3 -c '
 import json, sys
 print(json.load(sys.stdin)["cases"][0]["case_id"])')"
