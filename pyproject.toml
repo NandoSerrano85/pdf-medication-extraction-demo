@@ -30,7 +30,7 @@ dev = [
 ]
 # Reads the two stress sets that come as Parquet files (case-report sentences, scans).
 stress = [
-    "pyarrow>=18",
+    "pyarrow>=26.0.1",
 ]
 
 [project.scripts]
