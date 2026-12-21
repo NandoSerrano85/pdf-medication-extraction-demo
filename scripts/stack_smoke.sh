@@ -316,6 +316,10 @@ else
     && pass "a restore test that fails is recorded as failed" || fail "the failed restore test was not recorded"
 fi
 
+# The nurse's account was changed from the screen (see every patient), so the
+# database holds it and the restore brings back its password and code from
+# before the loss. Keep them to sign in with afterwards.
+cp "$WORK/passwords" "$WORK/passwords.before"
 # Lose everything: database, files, keys, accounts. Then start empty.
 docker compose down --volumes >/dev/null 2>&1
 docker compose up --detach --wait --wait-timeout 420 >/dev/null 2>&1
@@ -337,7 +341,8 @@ bash scripts/restore.sh "$backup" "$WORK/backup.key" "$WORK/data.key" > "$WORK/r
   || { cat "$WORK/restore.log"; fail "restore failed"; }
 [[ "$(grep -c "chain intact" "$WORK/restore.log")" == "2" ]] \
   && pass "restored logs verify end to end" || fail "restored logs do not verify"
-[[ "$(login nurse "$(password_of nurse)")" == "200" ]] || fail "sign-in after restore"
+cp "$WORK/passwords.before" "$WORK/passwords"
+[[ "$(login nurse "$(password_of nurse)")" == "200" ]] && pass "the nurse signs in after restore with the account as it was" || fail "sign-in after restore"
 curl_ca --fail --cookie "$WORK/nurse.jar" "$BASE/api/cases/$case_id" | quiet_grep "$marker" \
   && pass "the edit made before the loss is back after restore" || fail "the edit was not restored"
 [[ "$(curl_ca --output /dev/null --write-out '%{http_code}' --cookie "$WORK/nurse.jar" "$BASE/api/cases/$case_id/pages/1.png")" == "200" ]] \
