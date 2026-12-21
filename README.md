@@ -6,6 +6,24 @@ Every chart in this repository is **synthetic**. The names, dates, and doses are
 
 ![Review screen: a typed medication list with the lisinopril line highlighted beside the extracted fields](docs/review-citation.png)
 
+## Everything it does, at a glance
+
+Each line links to the section that explains it, with its limits.
+
+- **Typed and scanned PDFs.** Typed pages use the PDF text layer and scanned pages go through Tesseract. See [Architecture](#architecture).
+- **Five values per medication, each with its page.** Name, dose, frequency, start date and prescriber, with the page and the source line. Anything unsure or uncited is flagged for a person, never stored as accepted. See [What you get](#what-you-get).
+- **Your own PDFs** from a drop folder, shown in the review screen tagged Inbox. See [Your own PDFs](#your-own-pdfs).
+- **Offline by default**, with Claude or OpenAI when an API key is set. See [With a real model](#with-a-real-model).
+- **Five written medication rules**: daily dose over the maximum, two drugs from one class, risky pairs, step therapy, and missing values, each linked to its pages. See [Medication rules](#medication-rules).
+- **Three screens**: the adjuster's evidence and routing, the insurance and pharmacy lists with CSV download and copy, and the clinical reviewer's page beside the values. See [Three screens](#three-screens).
+- **One click for each common task**: see the source, change, type it in, not in the document, confirm, confirm the whole packet, undo. Look-alike drug names in tall man letters, plain dates, and a phone layout. See [Built for people who are not technical](#built-for-people-who-are-not-technical).
+- **Sign-in with three roles** (nurse, adjuster, admin), lockout after failed sign-ins, a change history and an access log of every view. See [Sign-in, roles, and the access log](#sign-in-roles-and-the-access-log).
+- **Safe under load and bad input**: atomic saves, capped input, document text kept out of addresses and logs. See [Under load and bad input](#under-load-and-bad-input).
+- **Eval against hand labels**, with layouts the parser was never tuned on scored apart. See [How the eval works](#how-the-eval-works).
+- **Eval gate**: a pull request that makes the reader worse is blocked. See [Eval gate](#eval-gate).
+- **Cost per case**: tokens and an estimated dollar amount for every extraction. See [Cost per case](#cost-per-case).
+- **Docker**: one command serves the API and the screens. See [Docker](#docker).
+
 ## What you get
 
 Each medication has a name, dose, frequency, start date, prescriber, source page, and a short snippet of the source text. A case is written as JSON and CSV. Values that fail validation, or that have no page citation, are marked for review. They are not stored as accepted.
