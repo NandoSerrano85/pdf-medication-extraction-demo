@@ -1,0 +1,936 @@
+{
+  "generated_at": "2026-12-19T04:57:32+00:00",
+  "note": "Stress tests of the offline reader on large public sets. They show where it breaks, not how accurate it is on a case file. The FDA and Medicare files were not made to test a reader, so a disagreement is a lead to look at, not always our mistake.",
+  "results": {
+    "faers": {
+      "name": "FDA adverse event reports (FAERS), July to September 2026",
+      "source": "https://fis.fda.gov/extensions/FPD-QDE-FAERS/FPD-QDE-FAERS.html",
+      "license": "US government public data",
+      "run_on": "2026-12-18",
+      "result": {
+        "study_part": {
+          "drug_rows": 316902,
+          "drug_names_known": 0.883,
+          "doses": 89232,
+          "dose_same": 0.898,
+          "dose_daily_total": 0.03,
+          "dose_different": 0.017,
+          "dose_unread": 0.054,
+          "frequencies": 47236,
+          "frequency_same": 0.655,
+          "frequency_fda_daily": 0.188,
+          "frequency_different": 0.005,
+          "frequency_unread": 0.152,
+          "commonest": {
+            "dose_different": [
+              [
+                "0.0375 milligram, qd (per day, once weekly) (FDA 0.037 mg, read 0.0375 mg)",
+                10
+              ],
+              [
+                "132.5 microgram, qid (79.5+53 mcg) (Inhales 2 breath per capsule) (FDA 53 mcg, read 132.5 ",
+                7
+              ],
+              [
+                "132.5 microgram, qid (79.5+53 mcg) (Inhales 2 breath per capsule) (FDA 79.5 mcg, read 132.",
+                7
+              ],
+              [
+                "THEREAFTER 600MG EVERY 6 MONTHS (FDA 300 mg, read 600 mg)",
+                6
+              ],
+              [
+                "40 Milligram Daily; (FDA 20 mg, read 40 mg)",
+                5
+              ],
+              [
+                "Daily Dose: 6 milligram|?Dose Description: 3 milligram, bid (FDA 3 mg, read 6 mg)",
+                5
+              ],
+              [
+                "800 mg, qd (800 milligram, Once a Day (400 milligram, bid) (FDA 400 mg, read 800 mg)",
+                4
+              ],
+              [
+                "1500 mg, qd (750 milligram, bid) (FDA 750 mg, read 1500 mg)",
+                4
+              ],
+              [
+                "132.5 microgram, qid (79.5 mcg + 53 mcg capsules) (inhale two breaths per capsule) (FDA 79",
+                4
+              ],
+              [
+                "132.5 microgram, qid (79.5 mcg + 53 mcg capsules) (inhale two breaths per capsule) (FDA 53",
+                4
+              ],
+              [
+                "0.0375 milligram, qd (per day, twice weekly) (FDA 0.037 mg, read 0.0375 mg)",
+                4
+              ],
+              [
+                "10 mg/kg (FDA 400 mg, read 10 mg)",
+                3
+              ]
+            ],
+            "dose_unread": [
+              [
+                "1 every 1 Days",
+                131
+              ],
+              [
+                "every 2 weeks",
+                82
+              ],
+              [
+                "1-0-0",
+                41
+              ],
+              [
+                "1 dose",
+                31
+              ],
+              [
+                "1 every 1 Weeks",
+                23
+              ],
+              [
+                "1 every 4 Weeks",
+                19
+              ],
+              [
+                "0-0-1",
+                19
+              ],
+              [
+                "every 14 days",
+                19
+              ],
+              [
+                "Frequency : 1",
+                19
+              ],
+              [
+                "Day 1",
+                17
+              ],
+              [
+                "Every 2 weeks",
+                16
+              ],
+              [
+                "1-0-0-0",
+                16
+              ]
+            ],
+            "frequency_different": [
+              [
+                "40 Milligram Daily; (FDA Q12H, read once daily)",
+                5
+              ],
+              [
+                "Daily Dose: 0.243 mg (FDA /WK, read once daily)",
+                3
+              ],
+              [
+                "40 milligram daily (FDA Q12H, read once daily)",
+                2
+              ],
+              [
+                "nightly (FDA /WK, read at bedtime)",
+                2
+              ],
+              [
+                "4 Dosage forms Daily; (FDA Q6H, read once daily)",
+                2
+              ],
+              [
+                "dose unknown, in the morning and evening (FDA Q12H, read once daily)",
+                2
+              ],
+              [
+                "as needed doses authorized (FDA /WK, read as needed)",
+                2
+              ],
+              [
+                "Daily Dose: 0.072 mg|?Dose Description: 0.5 mg, qw|? First Dose: NOV-2024 (FDA /WK, read o",
+                2
+              ],
+              [
+                "150 mg every 3 weeks (FDA /WK, read every 3 weeks)",
+                2
+              ],
+              [
+                "Instill 1 drop into both eyes in the morning and at bedtime (FDA BID, read at bedtime)",
+                2
+              ]
+            ],
+            "frequency_unread": [
+              [
+                "20?g/day (FDA QD)",
+                160
+              ],
+              [
+                "360 mg, single (FDA QD)",
+                93
+              ],
+              [
+                "Dose form: NOT SPECIFIED (FDA QD)",
+                69
+              ],
+              [
+                "UNK (FDA QD)",
+                50
+              ],
+              [
+                "17.5?g/day (FDA QD)",
+                32
+              ],
+              [
+                "ROA: Unknown (FDA QD)",
+                31
+              ],
+              [
+                "route Unknown (FDA QD)",
+                28
+              ],
+              [
+                "10 milligram (FDA QD)",
+                23
+              ],
+              [
+                "100 Milligram (FDA QD)",
+                19
+              ],
+              [
+                "400 Milligram (FDA QD)",
+                17
+              ],
+              [
+                "1 dosage form, 1 dose per 1 D (FDA QD)",
+                17
+              ],
+              [
+                "100 milligram (FDA Q12H)",
+                16
+              ]
+            ],
+            "names_not_known": [
+              [
+                "SODIUM CHLORIDE",
+                971
+              ],
+              [
+                "VITAMINS",
+                883
+              ],
+              [
+                "VITAMIN D (VITAMIN D NOS)",
+                626
+              ],
+              [
+                "MAGNESIUM",
+                558
+              ],
+              [
+                "CALCIUM",
+                554
+              ],
+              [
+                "OXYGEN",
+                529
+              ],
+              [
+                "UNSPECIFIED INGREDIENT",
+                468
+              ],
+              [
+                "FOSCARBIDOPA\\FOSLEVODOPA",
+                447
+              ],
+              [
+                "HIZENTRA (HUMAN IMMUNOGLOBULIN G)",
+                345
+              ],
+              [
+                "DEXTROSE (DEXTROSE MONOHYDRATE)",
+                323
+              ],
+              [
+                "CORTISONE ACETATE",
+                304
+              ],
+              [
+                "IRON",
+                299
+              ],
+              [
+                "VYALEV (FOSCARBIDOPA\\FOSLEVODOPA)",
+                278
+              ],
+              [
+                "FISH OIL",
+                277
+              ],
+              [
+                "MINERALS\\VITAMINS",
+                236
+              ],
+              [
+                "HUMAN IMMUNOGLOBULIN G",
+                216
+              ],
+              [
+                "COENZYME Q10 (DIETARY SUPPLEMENT\\UBIDECARENONE)",
+                203
+              ],
+              [
+                "PROBIOTICS NOS",
+                192
+              ],
+              [
+                "PLUVICTO (LUTETIUM LU-177 VIPIVOTIDE TETRAXETAN)",
+                190
+              ],
+              [
+                "POTASSIUM",
+                178
+              ],
+              [
+                "CORTISONE",
+                177
+              ],
+              [
+                "ZINC",
+                169
+              ],
+              [
+                "POLYETHYLENE GLYCOLS",
+                158
+              ],
+              [
+                "CABENUVA (CABOTEGRAVIR\\RILPIVIRINE)",
+                146
+              ],
+              [
+                "BERINERT (HUMAN C1-ESTERASE INHIBITOR)",
+                146
+              ]
+            ]
+          }
+        },
+        "held_back_part": {
+          "drug_rows": 1266084,
+          "drug_names_known": 0.883,
+          "doses": 354221,
+          "dose_same": 0.895,
+          "dose_daily_total": 0.031,
+          "dose_different": 0.017,
+          "dose_unread": 0.057,
+          "frequencies": 185631,
+          "frequency_same": 0.66,
+          "frequency_fda_daily": 0.187,
+          "frequency_different": 0.005,
+          "frequency_unread": 0.148
+        }
+      }
+    },
+    "part_d": {
+      "name": "Medicare Part D spending by drug, 2024",
+      "source": "https://data.cms.gov/summary-statistics-on-use-and-payments/medicare-medicaid-spending-by-drug/medicare-part-d-spending-by-drug",
+      "license": "US government public data",
+      "run_on": "2026-12-18",
+      "result": {
+        "drugs": 3625,
+        "claims": 1711657015,
+        "drugs_known": 0.713,
+        "claims_known": 0.987,
+        "most_claimed_not_known": [
+          [
+            "Nano 2nd Gen Pen Needle (Pen Needle, Diabetic)",
+            1764963
+          ],
+          [
+            "Ultra-Fine Mini Pen Needle (Pen Needle, Diabetic)",
+            894433
+          ],
+          [
+            "Sod Sulf-Potass Sulf-Mag Sulf (Sodium, Potassium,Mag Sulfates)",
+            887011
+          ],
+          [
+            "Ultra-Fine Short Pen Needle (Pen Needle, Diabetic)",
+            819486
+          ],
+          [
+            "Gavilyte-G (PEG3350/Sod Sulf,Bicarb,Cl/KCl)",
+            728607
+          ],
+          [
+            "Alcohol Prep Pads (Alcohol Antiseptic Pads)",
+            629664
+          ],
+          [
+            "Ultra-Fine Nano Pen Needle (Pen Needle, Diabetic)",
+            549646
+          ],
+          [
+            "Potassium Citrate ER (Potassium Citrate)",
+            530320
+          ],
+          [
+            "Droplet Pen Needle (Pen Needle, Diabetic)",
+            398617
+          ],
+          [
+            "Calcium Acetate (Calcium Acetate)",
+            384757
+          ],
+          [
+            "Gavilyte-C (PEG3350/Sod Sulf,Bicarb,Cl/KCl)",
+            380623
+          ],
+          [
+            "PEG 3350-Electrolyte (Sodium Chloride/NaHCO3/KCl/PEG)",
+            356570
+          ],
+          [
+            "Autoshield Duo Pen Needle (Pen Needle,Dual Safety,Diabetc)",
+            356003
+          ],
+          [
+            "PEG-3350 And Electrolytes (PEG3350/Sod Sulf,Bicarb,Cl/KCl)",
+            345493
+          ],
+          [
+            "Sodium Chloride* (0.9 % Sodium Chloride)",
+            345412
+          ],
+          [
+            "Lokelma (Sodium Zirconium Cyclosilicate)",
+            334671
+          ],
+          [
+            "Dropsafe Prep Pads (Alcohol Antiseptic Pads)",
+            309897
+          ],
+          [
+            "Armour Thyroid (Thyroid,Pork)",
+            308847
+          ],
+          [
+            "Twinrix (Hepatitis A And B Vaccine/PF)",
+            298054
+          ],
+          [
+            "Santyl (Collagenase Clostridium Hist.)",
+            260947
+          ],
+          [
+            "Single Use Swab (Alcohol Antiseptic Pads)",
+            231189
+          ],
+          [
+            "Comfort Ez Pen Needle (Pen Needle, Diabetic)",
+            224226
+          ],
+          [
+            "Ultra-Fine Micro Pen Needle (Pen Needle, Diabetic)",
+            212615
+          ],
+          [
+            "Fluocinolone Acetonide Oil (Fluocinolone Acetonide Oil)",
+            193617
+          ],
+          [
+            "Easy Touch Alcohol Prep Pads (Alcohol Antiseptic Pads)",
+            179144
+          ],
+          [
+            "Alcohol Pads (Alcohol Antiseptic Pads)",
+            167844
+          ],
+          [
+            "Fenofibric Acid (Fenofibric Acid (Choline))",
+            163944
+          ],
+          [
+            "Veltassa (Patiromer Calcium Sorbitex)",
+            163389
+          ],
+          [
+            "Sutab (Sod Sulf/Pot Chloride/Mag Sulf)",
+            156816
+          ],
+          [
+            "Clenpiq (Sod Picosulf/Mag Ox/Citric Ac)",
+            154263
+          ]
+        ]
+      }
+    },
+    "directory": {
+      "name": "FDA drug directory (openFDA NDC)",
+      "source": "https://open.fda.gov/apis/drug/ndc/download/",
+      "license": "US government public data (CC0 where it applies)",
+      "run_on": "2026-12-18",
+      "result": {
+        "study_part": {
+          "products": 2900,
+          "name_known": 0.549,
+          "unit_not_ours": 101,
+          "with_our_unit": 2799,
+          "row_reported": 0.936,
+          "whole_name_right": 0.93,
+          "dose_right": 0.936,
+          "commonest": {
+            "no_row_name_shapes": [
+              [
+                "has a digit",
+                81
+              ],
+              [
+                "has a word under three letters",
+                42
+              ],
+              [
+                "plain name",
+                25
+              ],
+              [
+                "more than four words",
+                18
+              ],
+              [
+                "has punctuation",
+                13
+              ]
+            ],
+            "dose_wrong": []
+          }
+        },
+        "held_back_part": {
+          "products": 7793,
+          "name_known": 0.627,
+          "unit_not_ours": 178,
+          "with_our_unit": 7615,
+          "row_reported": 0.948,
+          "whole_name_right": 0.941,
+          "dose_right": 0.948
+        }
+      }
+    },
+    "reports": {
+      "name": "MTSamples typed sample reports",
+      "source": "https://huggingface.co/datasets/harishnair04/mtsamples",
+      "license": "Apache 2.0 as posted; the samples come from mtsamples.com",
+      "run_on": "2026-12-18",
+      "result": {
+        "reports": 4966,
+        "crashed": 0,
+        "characters": 15157793,
+        "seconds": 9.5,
+        "reports_per_second": 521.4,
+        "slowest_report_seconds": 0.03,
+        "with_a_row": 0.197,
+        "rows": 3170,
+        "named_with_dose": 3070,
+        "named_with_dose_read": 0.945,
+        "rows_name_not_known": 0.064,
+        "commonest_names_not_known": [
+          [
+            "versed",
+            6
+          ],
+          [
+            "klor-con",
+            3
+          ],
+          [
+            "monitored anesthesia care with",
+            2
+          ],
+          [
+            "iron",
+            2
+          ],
+          [
+            "reopro",
+            2
+          ],
+          [
+            "cord was infiltrated with",
+            1
+          ],
+          [
+            "enablex",
+            1
+          ],
+          [
+            "kerlone",
+            1
+          ],
+          [
+            "recommend starting campral",
+            1
+          ],
+          [
+            "rhinocort",
+            1
+          ],
+          [
+            "hgb",
+            1
+          ],
+          [
+            "rocaltrol",
+            1
+          ],
+          [
+            "nitro-dur patch",
+            1
+          ],
+          [
+            "thorazine",
+            1
+          ],
+          [
+            "and dolobid",
+            1
+          ],
+          [
+            "crystalloid",
+            1
+          ],
+          [
+            "demerol",
+            1
+          ],
+          [
+            "visipaque",
+            1
+          ],
+          [
+            "renagel",
+            1
+          ],
+          [
+            "sensipar",
+            1
+          ]
+        ]
+      }
+    },
+    "sigs": {
+      "name": "Opioid prescription instructions (Goud and others, JAMIA Open 2019)",
+      "source": "https://zenodo.org/records/5004798",
+      "license": "CC0, de-identified real prescriptions",
+      "run_on": "2026-12-19",
+      "result": {
+        "study_part": {
+          "prescriptions": 20614,
+          "with_count": 20439,
+          "same": 0.982,
+          "no_count": 0.007,
+          "different": 0.01,
+          "unread": 0.001,
+          "with_units": 13742,
+          "units_same": 0.993,
+          "units_unclear": 0.005,
+          "units_different": 0.001,
+          "units_unread": 0.002,
+          "products": 33,
+          "product_known": 0.848,
+          "product_row": 1.0,
+          "commonest": {
+            "unread": [
+              [
+                "Take 1 tablet by mouth once for 1 dose. Maximum dose of acetaminophen is 3000 mg (theirs 1",
+                5
+              ],
+              [
+                "Take 1 tablet by mouth once for 1 dose. (theirs 1, read None)",
+                3
+              ],
+              [
+                "Take 2 tablets by mouth once for 1 dose. Maximum dose of acetaminophen is 3000 m (theirs 1",
+                2
+              ]
+            ],
+            "different": [
+              [
+                "Place 1 patch to skin every 48 hours. (theirs 0.333333, read every 48 hours)",
+                70
+              ],
+              [
+                "Take 1-2 tablets by mouth every 6 hours as needed for Pain. Every 4-6 hrs prn pa (theirs 4",
+                20
+              ],
+              [
+                "Place 1 patch to skin every 36 hours. (theirs 0.333333, read every 36 hours)",
+                11
+              ],
+              [
+                "To be changed every 60 hours. (theirs 0.333333, read every 60 hours)",
+                10
+              ],
+              [
+                "Take 1 tablet by mouth every 6 hours as needed. Every 4-6 hrs prn pain (theirs 4, read eve",
+                7
+              ],
+              [
+                "Place 1 patch to skin every 48 hours for 30 days. (theirs 0.333333, read every 48 hours)",
+                6
+              ],
+              [
+                "Take 1 tablet by mouth 2 times daily as needed. Every 4-6 hrs PRN pain post-oper (theirs 2",
+                5
+              ],
+              [
+                "Take 1-2 tablets by mouth every 6 hours as needed for Pain. Every 4-6 hours as n (theirs 4",
+                5
+              ],
+              [
+                "Take 1 tablet by mouth 5 times daily for 28 days. One tablet by mouth every four (theirs 5",
+                3
+              ],
+              [
+                "Take 1 tablet by mouth 3 times daily as needed. Take 1 tab by mouth 3 times dail (theirs 3",
+                3
+              ],
+              [
+                "TAKE ONE TABLET BY MOUTH EVERY 4 - 6 HOURS AS NEEDED PAIN , (theirs 4, read every 4 to 6 h",
+                3
+              ],
+              [
+                "Place 1 patch to skin every 48 hours for 30 days. Do not fill until 8/5/2017 (theirs 0.333",
+                2
+              ]
+            ],
+            "no_count": [
+              [
+                "Take 1 tablet by mouth as needed. (theirs 6, read as needed)",
+                14
+              ],
+              [
+                "Take 1 tablet by mouth as needed. Take 1 tablet by mouth for severe pain. 1 per  (theirs 6",
+                13
+              ],
+              [
+                "1 as needed at headache onset. 2 per day maximum. (theirs 1, read as needed)",
+                11
+              ],
+              [
+                "Place 10 mcg to skin every 7 days. (theirs 0.142857, read every 7 days)",
+                9
+              ],
+              [
+                "Place 20 mcg to skin every 7 days. (theirs 0.142857, read every 7 days)",
+                7
+              ],
+              [
+                "APPLY ONE PATCH ONCE WEEKLY (theirs 0.142857, read weekly)",
+                6
+              ],
+              [
+                "Take 1 tablet by mouth as needed for Pain. (theirs 6, read as needed)",
+                5
+              ],
+              [
+                "Take 1 tablet by mouth as needed for Pain. Maximum dose of acetaminophen is 3000 (theirs 6",
+                5
+              ],
+              [
+                "Apply 7.5 mcg topically once a week. (theirs 0.142857, read weekly)",
+                5
+              ],
+              [
+                "Place 7.5 mcg to skin every 7 days. (theirs 0.142857, read every 7 days)",
+                5
+              ],
+              [
+                "Place 1 patch to skin once a week. (theirs 0.142857, read weekly)",
+                4
+              ],
+              [
+                "Place 15 mcg to skin every 7 days. (theirs 0.142857, read every 7 days)",
+                4
+              ]
+            ],
+            "no_row": []
+          }
+        },
+        "held_back_part": {
+          "prescriptions": 81168,
+          "with_count": 80563,
+          "same": 0.981,
+          "no_count": 0.007,
+          "different": 0.01,
+          "unread": 0.002,
+          "with_units": 54391,
+          "units_same": 0.993,
+          "units_unclear": 0.004,
+          "units_different": 0.0,
+          "units_unread": 0.002,
+          "products": 135,
+          "product_known": 0.904,
+          "product_row": 0.941
+        }
+      }
+    },
+    "patients": {
+      "name": "Fresh made-up patients from the Synthea generator",
+      "source": "https://github.com/synthetichealth/synthea",
+      "license": "Apache 2.0 generator, made-up patients",
+      "run_on": "2026-12-18",
+      "result": {
+        "patients": 2223,
+        "pages": 14617,
+        "medications": 15612,
+        "name_found": 15371,
+        "name_found_rate": 0.985,
+        "row_reported": 14236,
+        "row_reported_rate": 0.912,
+        "dose": {
+          "labeled": 15607,
+          "right": 14227,
+          "wrong": 9,
+          "rate": 0.912
+        },
+        "start_date": {
+          "right": 12292,
+          "wrong": 367,
+          "rate": 0.787
+        },
+        "page_right": 14110,
+        "page_right_rate": 0.991,
+        "rows_not_in_the_list": 0,
+        "most_missed": [
+          [
+            "Vitamin B12 5 MG/ML Injectable Solution",
+            131
+          ],
+          [
+            "25 ML protamine sulfate (USP) 10 MG/ML Injection",
+            89
+          ],
+          [
+            "proparacaine hydrochloride 5 MG/ML Ophthalmic Solution",
+            11
+          ],
+          [
+            "Mestranol / Norethynodrel",
+            5
+          ],
+          [
+            "Milnacipran hydrochloride 100 MG Oral Tablet",
+            4
+          ],
+          [
+            "reteplase 10 UNT Injection",
+            1
+          ]
+        ],
+        "files": 2271,
+        "seconds": 571.6
+      }
+    },
+    "scans": {
+      "name": "ClinOCR-Bench scanned clinical documents",
+      "source": "https://github.com/ClinOCR-Bench/ClinOCR-Bench",
+      "license": "MIT",
+      "run_on": "2026-12-18",
+      "result": {
+        "normal": {
+          "study_part": {
+            "documents": 8,
+            "words": 2269,
+            "words_found": 0.984,
+            "nothing_read": 0,
+            "crashed": 0,
+            "seconds_per_document": 2.0
+          },
+          "held_back_part": {
+            "documents": 56,
+            "words": 14395,
+            "words_found": 0.989,
+            "nothing_read": 0,
+            "crashed": 0,
+            "seconds_per_document": 1.7
+          }
+        },
+        "tables": {
+          "study_part": {
+            "documents": 8,
+            "words": 1373,
+            "words_found": 0.944,
+            "nothing_read": 0,
+            "crashed": 0,
+            "seconds_per_document": 4.5
+          },
+          "held_back_part": {
+            "documents": 56,
+            "words": 9888,
+            "words_found": 0.963,
+            "nothing_read": 0,
+            "crashed": 0,
+            "seconds_per_document": 4.7
+          }
+        },
+        "rotated": {
+          "study_part": {
+            "documents": 8,
+            "words": 2269,
+            "words_found": 0.945,
+            "nothing_read": 0,
+            "crashed": 0,
+            "seconds_per_document": 8.4
+          },
+          "held_back_part": {
+            "documents": 56,
+            "words": 14395,
+            "words_found": 0.991,
+            "nothing_read": 0,
+            "crashed": 0,
+            "seconds_per_document": 7.2
+          }
+        },
+        "poor": {
+          "study_part": {
+            "documents": 8,
+            "words": 2269,
+            "words_found": 0.98,
+            "nothing_read": 0,
+            "crashed": 0,
+            "seconds_per_document": 6.1
+          },
+          "held_back_part": {
+            "documents": 56,
+            "words": 14395,
+            "words_found": 0.809,
+            "nothing_read": 1,
+            "crashed": 0,
+            "seconds_per_document": 4.1
+          }
+        },
+        "mixed": {
+          "study_part": {
+            "documents": 16,
+            "words": 3680,
+            "words_found": 0.291,
+            "nothing_read": 1,
+            "crashed": 0,
+            "seconds_per_document": 3.9
+          },
+          "held_back_part": {
+            "documents": 48,
+            "words": 10368,
+            "words_found": 0.328,
+            "nothing_read": 5,
+            "crashed": 0,
+            "seconds_per_document": 3.3
+          }
+        }
+      }
+    }
+  }
+}

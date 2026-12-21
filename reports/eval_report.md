@@ -2,7 +2,7 @@
 
 Synthetic fictional charts only. Scores are for this demo's extractor, not a clinical validation.
 
-Generated 2026-12-13T23:47:26+00:00. Cases: 5.
+Generated 2026-12-21T04:12:27+00:00. Cases: 5.
 
 Matching is exact on normalized values. US month/day order is assumed for numeric dates.
 A field with no value on either side is ignored. A mismatch counts as both a false positive and a false negative.
@@ -72,10 +72,32 @@ Field page accuracy (true-positive values): 1.000.
 | case-vega-copd | 5 | 5 | 1.000 | 1.000 | 1.000 | 1.000 |
 | case-adler-thyroid | 4 | 4 | 1.000 | 1.000 | 1.000 | 1.000 |
 | case-singh-scan | 6 | 6 | 1.000 | 1.000 | 1.000 | 1.000 |
+| history-moreno-back | 3 | 6 | 0.667 | 0.667 | 1.000 | 1.000 |
 | holdout-okafor-mixed | 5 | 2 | 0.571 | 0.452 | 0.000 | 1.000 |
 | messy-ruiz-table | 5 | 5 | 1.000 | 1.000 | 1.000 | 1.000 |
 | messy-park-sig | 4 | 4 | 1.000 | 1.000 | 1.000 | 1.000 |
 | messy-ito-discharge | 4 | 4 | 1.000 | 1.000 | 1.000 | 1.000 |
+| dupes-chen-knee | 3 | 5 | 0.750 | 0.750 | 1.000 | 1.000 |
+
+## Set: history (1 cases)
+
+Scored apart from the numbers above. The Overall, Typed and Scanned sections cover the core set only.
+
+| Field | TP | FP | FN | Precision | Recall | F1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| medication_name | 3 | 3 | 0 | 0.500 | 1.000 | 0.667 |
+| dose | 3 | 3 | 0 | 0.500 | 1.000 | 0.667 |
+| frequency | 3 | 3 | 0 | 0.500 | 1.000 | 0.667 |
+| start_date | 3 | 3 | 0 | 0.500 | 1.000 | 0.667 |
+| prescriber | 3 | 3 | 0 | 0.500 | 1.000 | 0.667 |
+| fields micro | 15 | 15 | 0 | 0.500 | 1.000 | 0.667 |
+| medication (name) | 3 | 3 | 0 | 0.500 | 1.000 | 0.667 |
+
+Exact match (all fields and page): 1.000 (3/3).
+
+Page citation accuracy (aligned medications): 1.000.
+
+Field page accuracy (true-positive values): 1.000.
 
 ## Set: holdout (1 cases)
 
@@ -117,11 +139,37 @@ Page citation accuracy (aligned medications): 1.000.
 
 Field page accuracy (true-positive values): 1.000.
 
+## Set: packet (1 cases)
+
+Scored apart from the numbers above. The Overall, Typed and Scanned sections cover the core set only.
+
+| Field | TP | FP | FN | Precision | Recall | F1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| medication_name | 3 | 2 | 0 | 0.600 | 1.000 | 0.750 |
+| dose | 3 | 2 | 0 | 0.600 | 1.000 | 0.750 |
+| frequency | 3 | 2 | 0 | 0.600 | 1.000 | 0.750 |
+| start_date | 3 | 2 | 0 | 0.600 | 1.000 | 0.750 |
+| prescriber | 3 | 2 | 0 | 0.600 | 1.000 | 0.750 |
+| fields micro | 15 | 10 | 0 | 0.600 | 1.000 | 0.750 |
+| medication (name) | 3 | 2 | 0 | 0.600 | 1.000 | 0.750 |
+
+Exact match (all fields and page): 1.000 (3/3).
+
+Page citation accuracy (aligned medications): 1.000.
+
+Field page accuracy (true-positive values): 1.000.
+
 ## Misses and extras
 
 ### case-hale-htn
 
 - missing_medication `chlorthalidone` medication_name (typed): expected `chlorthalidone` actual ``
+
+### history-moreno-back
+
+- extra_medication `cyclobenzaprine` medication_name (typed): expected `` actual `cyclobenzaprine`
+- extra_medication `ibuprofen` medication_name (typed): expected `` actual `ibuprofen`
+- extra_medication `gabapentin` medication_name (typed): expected `` actual `gabapentin`
 
 ### holdout-okafor-mixed
 
@@ -131,6 +179,11 @@ Field page accuracy (true-positive values): 1.000.
 - missing_medication `carvedilol` medication_name (typed): expected `carvedilol` actual ``
 - missing_medication `metformin er` medication_name (typed): expected `metformin er` actual ``
 - missing_medication `vitamin d3` medication_name (typed): expected `vitamin d3` actual ``
+
+### dupes-chen-knee
+
+- extra_medication `tramadol` medication_name (typed): expected `` actual `tramadol`
+- extra_medication `warfarin` medication_name (typed): expected `` actual `warfarin`
 
 ## Cost per case
 

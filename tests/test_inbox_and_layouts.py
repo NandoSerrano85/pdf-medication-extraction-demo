@@ -85,7 +85,7 @@ def test_inbox_case_appears_in_the_review_api_once_extracted(tmp_path):
     assert detail["extraction"]["medications"][0]["dose"]["normalized"] == "10 mg"
     page = client.get("/api/cases/dropped-case/pages/1.png")
     assert page.status_code == 200 and page.content[:4] == b"\x89PNG"
-    located = client.post("/api/cases/dropped-case/locate", json={"page": 1, "text": "Lisinopril"})
+    located = client.post("/api/cases/dropped-case/locate", json={"page": 1, "q": "Lisinopril"})
     assert located.json()["rects"]
 
 
@@ -129,7 +129,12 @@ def test_sets_are_scored_apart_and_core_numbers_do_not_move(sample_extractions):
     report = evaluate(output_root=destination)
     assert report["case_count"] == 5
     assert report["overall"]["exact_match_rate"] >= 0.96
-    assert set(report["other_sets"]) == {"holdout", "messy"}
+    assert set(report["other_sets"]) == {
+        "history",
+        "holdout",
+        "messy",
+        "packet",
+    }
     messy = report["other_sets"]["messy"]
     assert messy["case_count"] == 3
     # These three layouts were used to shape the parser, so this is a

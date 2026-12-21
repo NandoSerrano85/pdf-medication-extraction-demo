@@ -161,7 +161,9 @@ def test_sample_cases_produce_the_documented_flags(sample_extractions):
             if item["status"] == "flag"
         )
         for case_id, extraction in by_id.items()
-        if not case_id.startswith("holdout-")
+        # Handwritten and voice notes have their own checks: what they flag
+        # depends on what the reader or the speech model could make out.
+        if not case_id.startswith(("holdout-", "hand-", "voice-"))
     }
     assert flagged == {
         "case-hale-htn": [],
@@ -172,6 +174,12 @@ def test_sample_cases_produce_the_documented_flags(sample_extractions):
         "messy-ruiz-table": ["MED-002"],
         "messy-park-sig": ["MED-001", "MED-003"],
         "messy-ito-discharge": ["MED-005"],
+        # Oxycodone with lorazepam, and opioid use over 189 days.
+            "history-moreno-back": ["MED-007", "MED-008"],
+        # Warfarin is on a page for another patient. The flag rests on that
+        # unreviewed value and goes once a reviewer marks the row wrong.
+        # Tramadol as needed adds up to 80 morphine equivalents a day (MED-006).
+            "dupes-chen-knee": ["MED-003", "MED-006"],
     }
     for extraction in by_id.values():
         for finding in evaluate_rules(extraction)["findings"]:
@@ -210,6 +218,7 @@ def test_rules_endpoint_and_findings_file(tmp_path):
     book = client.get("/api/rules").json()
     assert [rule["id"] for rule in book["rules"]] == [
         "MED-001", "MED-002", "MED-003", "MED-004", "MED-005",
+        "MED-006", "MED-007", "MED-008",
     ]
     assert all(rule["text"] for rule in book["rules"])
     assert (tmp_path / "outputs" / "mini-case" / "findings.json").is_file()

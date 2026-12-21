@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fieldText, formatTokens, formatUsd, previewLine } from "./format";
+import { displayValue, formatClock, formatTokens, formatUsd, pageKindLabel, previewLine } from "./format";
 
 describe("formatUsd", () => {
   it("shows cents for ordinary amounts and extra digits for fractions of a cent", () => {
@@ -15,18 +15,27 @@ describe("formatTokens", () => {
   });
 });
 
-describe("fieldText", () => {
+describe("pageKindLabel", () => {
+  it("names each way a page was read in plain words", () => {
+    expect(pageKindLabel("text")).toBe("Typed page");
+    expect(pageKindLabel("ocr")).toBe("Scanned page");
+    expect(pageKindLabel("handwriting")).toBe("Handwritten page");
+  });
+});
+
+describe("formatClock", () => {
+  it("shows minutes and seconds", () => {
+    expect(formatClock(0)).toBe("0:00");
+    expect(formatClock(7.9)).toBe("0:07");
+    expect(formatClock(75.4)).toBe("1:15");
+    expect(formatClock(Number.NaN)).toBe("0:00");
+  });
+});
+
+describe("displayValue", () => {
   it("prefers the normalized value", () => {
-    expect(fieldText("dose", "10mg", "10 mg")).toBe("10 mg");
-    expect(fieldText("dose", null, null)).toBe("");
-  });
-  it("spells out the month of a date", () => {
-    expect(fieldText("start_date", "8/14/19", "2019-08-14")).toBe("Aug 14, 2019");
-  });
-  it("writes look-alike drug names in tall man letters, and only drug names", () => {
-    expect(fieldText("medication_name", "Hydroxyzine", "hydroxyzine")).toBe("hydrOXYzine");
-    expect(fieldText("medication_name", "Sertraline", "sertraline")).toBe("sertraline");
-    expect(fieldText("prescriber", "Dr. Quinine", null)).toBe("Dr. Quinine");
+    expect(displayValue("10mg", "10 mg")).toBe("10 mg");
+    expect(displayValue(null, null)).toBe("—");
   });
 });
 

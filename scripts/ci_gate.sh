@@ -27,6 +27,7 @@ fail() {
 
 rm -rf "$out"
 mkdir -p "$out"
+unset MEDEXTRACT_DATA_KEY_FILE
 
 MEDEXTRACT_ROOT="$root" PYTHONPATH="$root/src" MEDEXTRACT_OUTPUT="$out/candidate" \
   "$python" -m medextract extract --all --provider offline >"$out/candidate.log" 2>&1 \

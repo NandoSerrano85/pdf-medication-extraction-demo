@@ -24,6 +24,24 @@ export const FIELD_LABELS: Record<string, string> = {
   prescriber: "Prescriber",
 };
 
+// The words a reviewer sees for how a page was read.
+export function pageKindLabel(kind: string): string {
+  if (kind === "handwriting") return "Handwritten page";
+  if (kind === "ocr") return "Scanned page";
+  return "Typed page";
+}
+
+// 75.4 seconds reads as 1:15.
+export function formatClock(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+  const whole = Math.floor(seconds);
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+}
+
+export function displayValue(raw: string | null, normalized: string | null): string {
+  return normalized || raw || "—";
+}
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 // 2019-08-14 reads as Aug 14, 2019. Anything else is shown as it is.

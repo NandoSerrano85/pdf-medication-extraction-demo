@@ -1,0 +1,300 @@
+{
+  "generated_at": "2026-12-21T04:12:31+00:00",
+  "note": "Scores for the offline reader only. The clinic notes are eye-clinic notes from one hospital and the patient summaries are made-up patients, so none of them stands for a real case file. The synthetic packets were written by the same people as the parser. None of this is a clinical validation.",
+  "open_data": {
+    "name": "Glaucoma medication dataset",
+    "source": "https://github.com/jche253/Glaucoma_Med_Dataset",
+    "commit": "15e67ea86ed0678425ec0948032f3fe9f77f30db",
+    "license": "BSD 3-Clause",
+    "what": "480 de-identified glaucoma clinic notes from one eye institute, 5,520 sentences, labeled by outside annotators for drug name, frequency, route and more.",
+    "paper": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9710490/",
+    "scored_at": "2026-12-18",
+    "carried_forward": true,
+    "study_part": {
+      "sentences": 1104,
+      "drug_names": {
+        "tp": 307,
+        "fp": 14,
+        "fn": 75,
+        "precision": 0.956,
+        "recall": 0.804,
+        "f1": 0.873
+      },
+      "drug_names_on_our_list": {
+        "labeled": 301,
+        "found": 301,
+        "recall": 1.0
+      },
+      "false_alarms": {
+        "sentences_without_a_drug": 759,
+        "with_a_drug_reported": 4,
+        "rate": 0.005
+      },
+      "frequency_wording": {
+        "labeled": 304,
+        "checked": 304,
+        "right": 302,
+        "wrong": 0,
+        "left_for_a_person": 2,
+        "rate": 0.993
+      },
+      "wrong_frequencies": [],
+      "most_missed_names": [
+        [
+          "ats",
+          7
+        ],
+        [
+          "pfats",
+          6
+        ],
+        [
+          "pfat",
+          5
+        ],
+        [
+          "refresh",
+          4
+        ],
+        [
+          "ocuvite",
+          4
+        ],
+        [
+          "pred",
+          3
+        ],
+        [
+          "artificial tears",
+          3
+        ],
+        [
+          "at",
+          3
+        ],
+        [
+          "preservative free artificial tears",
+          3
+        ],
+        [
+          "ointment",
+          2
+        ]
+      ],
+      "most_missed_frequencies": [
+        [
+          "bids",
+          1
+        ],
+        [
+          "q/day",
+          1
+        ]
+      ]
+    },
+    "held_back_part": {
+      "sentences": 4416,
+      "drug_names": {
+        "tp": 1199,
+        "fp": 70,
+        "fn": 305,
+        "precision": 0.945,
+        "recall": 0.797,
+        "f1": 0.865
+      },
+      "drug_names_on_our_list": {
+        "labeled": 1162,
+        "found": 1161,
+        "recall": 0.999
+      },
+      "false_alarms": {
+        "sentences_without_a_drug": 3007,
+        "with_a_drug_reported": 21,
+        "rate": 0.007
+      },
+      "frequency_wording": {
+        "labeled": 1254,
+        "checked": 1165,
+        "right": 1162,
+        "wrong": 0,
+        "left_for_a_person": 3,
+        "rate": 0.997
+      }
+    }
+  },
+  "more_open_data": {
+    "summaries": {
+      "name": "Synthea patient summaries",
+      "source": "https://github.com/synthetichealth/synthea-sample-data",
+      "paper": "https://doi.org/10.1093/jamia/ocx079",
+      "license": "made-up patients from Synthea (Apache 2.0)",
+      "what": "555 made-up patients, each a C-CDA summary of the kind an electronic record exports, with a structured medication list.",
+      "scored_at": "2026-12-18",
+      "carried_forward": true,
+      "study_part": {
+        "patients": 106,
+        "pages": 684,
+        "medications": 563,
+        "name_found": 559,
+        "name_found_rate": 0.993,
+        "row_reported": 476,
+        "row_reported_rate": 0.845,
+        "dose": {
+          "labeled": 500,
+          "right": 475,
+          "wrong": 1,
+          "rate": 0.95
+        },
+        "start_date": {
+          "right": 438,
+          "wrong": 9,
+          "rate": 0.778
+        },
+        "page_right": 476,
+        "page_right_rate": 1.0,
+        "rows_not_in_the_list": 0,
+        "most_missed": [
+          [
+            "Vitamin B 12 5 MG/ML Injectable Solution",
+            2
+          ],
+          [
+            "Mestranol / Norethynodrel [Enovid]",
+            1
+          ],
+          [
+            "Norinyl 1+50 28 Day Pack",
+            1
+          ]
+        ]
+      },
+      "held_back_part": {
+        "patients": 429,
+        "pages": 2674,
+        "medications": 2158,
+        "name_found": 2127,
+        "name_found_rate": 0.986,
+        "row_reported": 1826,
+        "row_reported_rate": 0.846,
+        "dose": {
+          "labeled": 1921,
+          "right": 1802,
+          "wrong": 23,
+          "rate": 0.938
+        },
+        "start_date": {
+          "right": 1672,
+          "wrong": 45,
+          "rate": 0.775
+        },
+        "page_right": 1814,
+        "page_right_rate": 0.993,
+        "rows_not_in_the_list": 0
+      }
+    }
+  },
+  "own_packets": [
+    {
+      "set": "core",
+      "cases": 5,
+      "medications": 27,
+      "field_f1": 0.9884,
+      "medication_precision": 1.0,
+      "medication_recall": 0.963,
+      "whole_row_right": 0.963,
+      "page_right": 1.0
+    },
+    {
+      "set": "history",
+      "cases": 1,
+      "medications": 3,
+      "field_f1": 0.6667,
+      "medication_precision": 0.5,
+      "medication_recall": 1.0,
+      "whole_row_right": 1.0,
+      "page_right": 1.0
+    },
+    {
+      "set": "holdout",
+      "cases": 1,
+      "medications": 5,
+      "field_f1": 0.4516,
+      "medication_precision": 1.0,
+      "medication_recall": 0.4,
+      "whole_row_right": 0.0,
+      "page_right": 1.0
+    },
+    {
+      "set": "messy",
+      "cases": 3,
+      "medications": 13,
+      "field_f1": 1.0,
+      "medication_precision": 1.0,
+      "medication_recall": 1.0,
+      "whole_row_right": 1.0,
+      "page_right": 1.0
+    },
+    {
+      "set": "packet",
+      "cases": 1,
+      "medications": 3,
+      "field_f1": 0.75,
+      "medication_precision": 0.6,
+      "medication_recall": 1.0,
+      "whole_row_right": 1.0,
+      "page_right": 1.0
+    }
+  ],
+  "history": [
+    {
+      "case_id": "history-moreno-back",
+      "events": {
+        "tp": 12,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "missed": [],
+      "extra": []
+    }
+  ],
+  "packet_check": [
+    {
+      "case_id": "dupes-chen-knee",
+      "copies": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "almost_the_same": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "another_patient": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "missing_records": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      }
+    }
+  ]
+}

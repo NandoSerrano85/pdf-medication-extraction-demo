@@ -1,5 +1,229 @@
+# The hardened stack: HTTPS proxy -> review app -> PostgreSQL.
+#
+#   make stack-up          build and start, then open https://localhost:8443
+#   make stack-passwords   show the first passwords, made on first start
+#   make stack-ca          print the certificate to trust in a browser
+#
+# What this file guarantees, and scripts/stack_smoke.sh checks:
+# - One published port, on this computer only (127.0.0.1), HTTPS only.
+# - Every hop is encrypted: browser to proxy, proxy to app, app to database.
+# - The app and the database sit on a network with no route to the internet.
+# - No password, key or certificate is in an image, in this file or in the
+#   environment. The `secrets` service makes them on first start, into
+#   volumes that each hold only what one service needs.
+# - Every container runs as an unprivileged user, on a read-only file system,
+#   with every Linux capability dropped.
+# - Every file added from the review screen is scanned for malware before it
+#   is stored. The scanner has no network at all. Its signatures are fetched
+#   by a separate container that never sees a file.
+#
+# Each choice below is explained beside it; what this file
+# cannot do for you (disk encryption, key service, backups, agreements).
+name: medextract
+
+x-locked-down: &locked-down
+  # A memory limit with the same limit for memory plus swap means the
+  # container gets no swap: nothing it holds in memory, such as a decrypted
+  # page or a key, can be written to the host's swap space.
+  mem_limit: ${MEDEXTRACT_MEMORY:-4g}
+  memswap_limit: ${MEDEXTRACT_MEMORY:-4g}
+  mem_swappiness: 0
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+  pids_limit: 512
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
 services:
-  review:
-    build: .
+  secrets:
+    image: medextract-app:local
+    command: ["python", "-m", "medextract.bootstrap", "--out", "/out"]
+    # Root, because it hands each folder to a different service account, but
+    # with no network and only the three capabilities that takes.
+    user: "0:0"
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    security_opt: ["no-new-privileges:true"]
+    restart: "no"
+    environment:
+      MEDEXTRACT_TLS_NAMES: ${MEDEXTRACT_TLS_NAMES:-localhost,127.0.0.1}
+    tmpfs: [/tmp]
+    volumes:
+      - secrets-app:/out/app
+      - secrets-db:/out/db
+      - secrets-proxy:/out/proxy
+      - secrets-admin:/out/admin
+
+  db:
+    <<: *locked-down
+    image: medextract-db:local
+    build: ./docker/db
+    user: "999:999"
+    depends_on:
+      secrets: { condition: service_completed_successfully }
+    networks: [backend]
+    shm_size: 256m
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql:uid=999,gid=999,mode=0750
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - secrets-db:/run/db:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "--quiet", "--dbname=medextract", "--username=medextract_app"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
+
+  # The virus scanner. The app streams each new file to it from memory over
+  # a socket in a volume the two share. It has no network of any kind.
+  scanner:
+    <<: *locked-down
+    image: medextract-scanner:local
+    build: ./docker/scanner
+    user: "100:101"
+    network_mode: none
+    mem_limit: ${MEDEXTRACT_SCANNER_MEMORY:-2g}
+    memswap_limit: ${MEDEXTRACT_SCANNER_MEMORY:-2g}
+    tmpfs: [/tmp]
+    volumes:
+      - scanner-socket:/run/scanner
+      - scanner-signatures:/var/lib/clamav:ro
+    healthcheck:
+      test: ["CMD", "clamdscan", "--config-file=/etc/medextract/clamd.conf", "--ping", "1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 180s
+
+  # Fetches new virus signatures a few times a day. It is the only container
+  # besides the proxy with a route out, and it holds nothing but signatures:
+  # no file, no key, no socket to the scanner or the app. The scanner picks
+  # up what it fetched within 10 minutes. Without internet it keeps trying,
+  # and the scanner keeps working with the signatures it has.
+  scanner-updates:
+    <<: *locked-down
+    image: medextract-scanner:local
+    user: "100:101"
+    depends_on:
+      scanner: { condition: service_healthy }
+    networks: [signatures]
+    command: ["freshclam", "--daemon", "--stdout", "--config-file=/etc/medextract/freshclam.conf"]
+    mem_limit: ${MEDEXTRACT_SCANNER_MEMORY:-2g}
+    memswap_limit: ${MEDEXTRACT_SCANNER_MEMORY:-2g}
+    tmpfs: [/tmp]
+    volumes:
+      - scanner-signatures:/var/lib/clamav
+    healthcheck: { disable: true }
+
+  app:
+    <<: *locked-down
+    image: medextract-app:local
+    build:
+      context: .
+      args:
+        # 0 builds the production image, with no synthetic sample packets.
+        WITH_SAMPLES: ${MEDEXTRACT_WITH_SAMPLES:-1}
+    user: "10001:10001"
+    depends_on:
+      secrets: { condition: service_completed_successfully }
+      db: { condition: service_healthy }
+      scanner: { condition: service_healthy }
+    networks: [backend]
+    command:
+      - python
+      - -m
+      - medextract
+      - serve
+      - --host=0.0.0.0
+      - --port=8000
+      - --tls-cert=/run/medextract/app.crt
+      - --tls-key=/run/medextract/app.key
+    environment:
+      MEDEXTRACT_USERS: /run/medextract/users.yaml
+      MEDEXTRACT_SECRET_FILE: /run/medextract/session.key
+      MEDEXTRACT_COOKIE_SECURE: "1"
+      # Sign a person out after this long without a request.
+      MEDEXTRACT_IDLE_MINUTES: ${MEDEXTRACT_IDLE_MINUTES:-15}
+      # Every sign-in also needs the six-digit code from an authenticator
+      # app. An account with no secret set up is refused.
+      MEDEXTRACT_REQUIRE_TOTP: ${MEDEXTRACT_REQUIRE_TOTP:-1}
+      # The proxy is the only way in, so the caller's address is the one it
+      # reports. It goes in the view log beside each sign-in.
+      MEDEXTRACT_TRUST_FORWARDED: "1"
+      MEDEXTRACT_DATA_KEY_FILE: /run/medextract/data.key
+      MEDEXTRACT_DATABASE_URL: postgresql://medextract_app@db:5432/medextract?sslmode=verify-full&sslrootcert=/run/medextract/ca.crt
+      MEDEXTRACT_DATABASE_PASSWORD_FILE: /run/medextract/db-password
+      MEDEXTRACT_DROP_KEY_FILE: /run/medextract/drop.key
+      # Where the backup scripts leave their records for the admin's screen.
+      MEDEXTRACT_BACKUP_RECORDS: /data/backup-records
+      # Every file added from the screen, or opened from the locked drop
+      # folder, goes to the scanner first. If the scanner does not answer,
+      # the file is refused. To run without a scanner, start the stack with
+      # MEDEXTRACT_SCAN_SOCKET set to "off"; the scanner then idles unused.
+      MEDEXTRACT_SCAN_SOCKET: ${MEDEXTRACT_SCAN_SOCKET:-/run/scanner/clamd.sock}
+      # Which key service unlocks the data key at start. Empty means the key
+      # file holds the key itself.
+      MEDEXTRACT_KEY_UNLOCK: ${MEDEXTRACT_KEY_UNLOCK:-}
+      MEDEXTRACT_KEY_UNLOCK_COMMAND: ${MEDEXTRACT_KEY_UNLOCK_COMMAND:-}
+      MEDEXTRACT_KEY_LOCK_COMMAND: ${MEDEXTRACT_KEY_LOCK_COMMAND:-}
+      MEDEXTRACT_MASTER_KEY_FILE: ${MEDEXTRACT_MASTER_KEY_FILE:-}
+    tmpfs: [/tmp]
+    volumes:
+      - app-data:/data
+      - secrets-app:/run/medextract:ro
+      - scanner-socket:/run/scanner:ro
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          import ssl, urllib.request
+          ctx = ssl.create_default_context(cafile="/run/medextract/ca.crt")
+          urllib.request.urlopen("https://app:8000/api/health", context=ctx, timeout=3)
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
+
+  proxy:
+    <<: *locked-down
+    image: medextract-proxy:local
+    build: ./docker/proxy
+    user: "10002:10002"
+    depends_on:
+      app: { condition: service_healthy }
+    networks: [backend, edge]
     ports:
-      - "8000:8000"
+      # This computer only. To serve other machines, put this stack behind
+      # the host's firewall or load balancer; do not widen this line.
+      - "127.0.0.1:${MEDEXTRACT_PORT:-8443}:8443"
+    tmpfs: [/tmp]
+    volumes:
+      - secrets-proxy:/run/proxy:ro
+
+networks:
+  # No route out. The app and the database cannot reach the internet, and
+  # nothing outside this stack can reach them.
+  backend:
+    internal: true
+  edge: {}
+  # Outbound only, for the signature updater. Nothing else is on it.
+  signatures: {}
+
+volumes:
+  db-data:
+  app-data:
+  scanner-socket:
+  scanner-signatures:
+  secrets-app:
+  secrets-db:
+  secrets-proxy:
+  secrets-admin:

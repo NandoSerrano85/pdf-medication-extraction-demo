@@ -1,123 +1,118 @@
-"""Render a PDF page to a skewed, noisy image and embed it with no text layer.
+"""Scan a file for malware before it is stored.
 
-Used by the sample generator. The point of the noise is to make a page look
-like a scan, not to destroy the type.
+The scanner is ClamAV's ``clamd``, reached over a local socket that only the
+app and the scanner share. The bytes are streamed to it from memory, so a
+file is scanned before anything of it is written to disk, and the scanner
+needs no access to the stored files. In the Docker stack the scanner has no
+network at all. Its signatures are fetched by a second container that never
+sees a file.
+
+Scanning is on when ``MEDEXTRACT_SCAN_SOCKET`` names the socket. When it is
+on and the scanner does not answer, files are refused: an unscanned file is
+never let through. When it is not set, nothing is scanned and ``status``
+says so.
+
+A scan answers one question: does this file match a known signature. A clean
+answer is not proof that a file is harmless.
 """
 
 from __future__ import annotations
 
-import io
-import random
-from pathlib import Path
+import os
+import socket
+import struct
 
-import pymupdf
-from PIL import Image, ImageDraw, ImageFont
-
-_STAMP_FONT = "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"
-
-
-def rasterize_page(page: pymupdf.Page, *, seed: int, skew_degrees: float) -> bytes:
-    zoom = 160 / 72
-    pixmap = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False)
-    image = Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)
-    paper = Image.new("RGB", image.size, (250, 245, 232))
-    image = Image.blend(image, paper, 0.14)
-    image = image.rotate(
-        skew_degrees,
-        resample=Image.Resampling.BICUBIC,
-        expand=True,
-        fillcolor=(236, 232, 223),
-    )
-    encoded = io.BytesIO()
-    image.save(encoded, format="JPEG", quality=74)
-    image = Image.open(io.BytesIO(encoded.getvalue())).convert("RGB")
-    _sprinkle_noise(image, seed)
-    _stamp(image)
-    out = io.BytesIO()
-    image.save(out, format="PNG")
-    return out.getvalue()
+SOCKET_ENV = "MEDEXTRACT_SCAN_SOCKET"
+TIMEOUT_ENV = "MEDEXTRACT_SCAN_SECONDS"
+_CHUNK = 64 * 1024
 
 
-def write_image_pdf(images: list[bytes], dest: Path) -> None:
-    document = pymupdf.open()
+class ScanError(Exception):
+    """The file was not scanned. It must not be stored."""
+
+
+class Infected(ScanError):
+    """The scanner matched the file against a signature."""
+
+    def __init__(self, signature: str) -> None:
+        super().__init__(f"The virus scanner stopped this file ({signature}).")
+        self.signature = signature
+
+
+class ScannerDown(ScanError):
+    """The scanner is switched on and did not give an answer."""
+
+    def __init__(self, why: str) -> None:
+        super().__init__("The virus scanner is not answering. Try again in a minute.")
+        self.why = why
+
+
+def socket_path() -> str | None:
+    value = os.environ.get(SOCKET_ENV, "").strip()
+    return None if value.lower() in ("", "off", "0", "no", "false") else value
+
+
+def enabled() -> bool:
+    return socket_path() is not None
+
+
+def _timeout() -> float:
     try:
-        for blob in images:
-            page = document.new_page(width=612, height=792)
-            page.insert_image(pymupdf.Rect(18, 18, 594, 774), stream=blob)
-        document.set_metadata(
-            {
-                "title": "SYNTHETIC fictional case",
-                "author": "synthetic-demo",
-                "subject": "SYNTHETIC — not a real patient",
-            }
-        )
-        document.save(dest)
-    finally:
-        document.close()
+        return max(1.0, float(os.environ.get(TIMEOUT_ENV, "") or 120))
+    except ValueError:
+        return 120.0
 
 
-def replace_pages_with_scans(
-    src: Path,
-    dest: Path,
-    page_indexes: set[int],
-    *,
-    seed: int,
-    skews: list[float],
-) -> None:
-    """Copy ``src`` and swap selected pages (0-based) for image-only scans."""
-
-    original = pymupdf.open(src)
-    output = pymupdf.open()
+def _ask(command: bytes, body: bytes | None = None) -> str:
+    path = socket_path()
+    if path is None:
+        raise ScannerDown("no socket is configured")
     try:
-        for index, page in enumerate(original):
-            if index not in page_indexes:
-                output.insert_pdf(original, from_page=index, to_page=index)
-                continue
-            blob = rasterize_page(
-                page,
-                seed=seed + index,
-                skew_degrees=skews[index % len(skews)],
-            )
-            scanned = output.new_page(width=612, height=792)
-            scanned.insert_image(pymupdf.Rect(18, 18, 594, 774), stream=blob)
-        output.set_metadata(
-            {
-                "title": "SYNTHETIC fictional case",
-                "author": "synthetic-demo",
-                "subject": "SYNTHETIC — not a real patient",
-            }
-        )
-        output.save(dest)
-    finally:
-        output.close()
-        original.close()
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as conn:
+            conn.settimeout(_timeout())
+            conn.connect(path)
+            conn.sendall(command)
+            if body is not None:
+                for start in range(0, len(body), _CHUNK):
+                    piece = body[start : start + _CHUNK]
+                    conn.sendall(struct.pack("!L", len(piece)) + piece)
+                conn.sendall(struct.pack("!L", 0))
+            answer = b""
+            while not answer.endswith(b"\0") and len(answer) < 4096:
+                got = conn.recv(4096)
+                if not got:
+                    break
+                answer += got
+    except OSError as exc:
+        raise ScannerDown(str(exc) or exc.__class__.__name__) from exc
+    return answer.rstrip(b"\0").decode("utf-8", "replace").strip()
 
 
-def _sprinkle_noise(image: Image.Image, seed: int) -> None:
-    rng = random.Random(seed)
-    pixels = image.load()
-    width, height = image.size
-    for _ in range((width * height) // 90):
-        x = rng.randrange(width)
-        y = rng.randrange(height)
-        red, green, blue = pixels[x, y]
-        delta = rng.randint(-40, 40)
-        pixels[x, y] = (
-            _clamp(red + delta),
-            _clamp(green + delta),
-            _clamp(blue + delta),
-        )
+def check(data: bytes) -> bool:
+    """Scan ``data``. True when it was scanned and is clean, False when scanning is off.
+
+    Raises ``Infected`` on a match and ``ScannerDown`` when the scanner is on
+    and gave no usable answer, which includes a file larger than it accepts.
+    """
+
+    if not enabled():
+        return False
+    answer = _ask(b"zINSTREAM\0", data)
+    if answer.endswith("FOUND"):
+        signature = answer.removeprefix("stream:").removesuffix("FOUND").strip()
+        raise Infected(signature[:120] or "unnamed signature")
+    if answer.endswith("OK"):
+        return True
+    raise ScannerDown(answer[:200] or "no answer")
 
 
-def _stamp(image: Image.Image) -> None:
-    draw = ImageDraw.Draw(image, "RGBA")
+def status() -> dict[str, str | bool | None]:
+    """Whether scanning is on, whether the scanner answers, and its signature version."""
+
+    if not enabled():
+        return {"on": False, "answering": False, "version": None}
     try:
-        font = ImageFont.truetype(_STAMP_FONT, 34)
-    except OSError:
-        font = ImageFont.load_default()
-    label = "SCANNED COPY"
-    draw.text((image.width - 310, image.height - 72), label, fill=(150, 42, 42, 150), font=font)
-
-
-def _clamp(value: int) -> int:
-    return max(0, min(255, value))
+        version = _ask(b"zVERSION\0")
+    except ScannerDown:
+        return {"on": True, "answering": False, "version": None}
+    return {"on": True, "answering": bool(version), "version": version or None}

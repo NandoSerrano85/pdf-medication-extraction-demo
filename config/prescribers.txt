@@ -1,0 +1,27 @@
+# The prescribers this office works with, one per line, as "First Last".
+#
+# A speech model spells a person's name by ear ("Alina Park" for "Elena
+# Park", "Quemosai" for "Kwame Osei"). When a dictated doctor's name sounds
+# like exactly one name here, the listed spelling is written and the case
+# says so. A name that sounds like two listed people, or like nobody listed,
+# is left as heard and the case says it is not on the list. Either way a
+# person still checks the prescriber against the recording.
+#
+# These are the invented doctors in the sample packets. Replace them with
+# your own list. With the list empty, nothing is matched.
+Andre Wallace
+Anil Shah
+Elena Cho
+Elena Park
+Hannah Brooks
+Jae Kim
+Kwame Osei
+Luis Ortega
+Marcus Webb
+Mei Laurent
+Mira Santos
+Nora Quinn
+Omar Haddad
+Omar Reyes
+Priya Shah
+Tomas Brandt

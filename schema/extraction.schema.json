@@ -40,16 +40,72 @@
     "warnings": {
       "type": "array",
       "items": { "type": "string" }
+    },
+    "patient_decision": {
+      "description": "The patient name a person confirmed or corrected. Null until a person decides. The pipeline never sets it.",
+      "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/patient_decision" }]
+    },
+    "written_orders": {
+      "description": "Orders a doctor wrote in the app. Empty until one is written. The pipeline never sets it.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/written_order" }
+    },
+    "prior_auths": {
+      "description": "Prior authorization requests a person prepared. The pipeline never sets it.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/prior_auth" }
     }
   },
   "$defs": {
+    "written_order": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["medication_id", "by", "at"],
+      "properties": {
+        "medication_id": { "type": "string", "minLength": 1 },
+        "by": { "type": "string" },
+        "by_name": { "type": ["string", "null"] },
+        "at": { "type": "string" }
+      }
+    },
+    "prior_auth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["medication_id", "order_key", "reason", "by", "at"],
+      "properties": {
+        "medication_id": { "type": "string", "minLength": 1 },
+        "order_key": { "type": "string" },
+        "urgency": { "enum": ["standard", "urgent"] },
+        "reason": { "type": "string", "minLength": 1 },
+        "tried": { "type": "string" },
+        "diagnosis": { "type": "string" },
+        "quantity": { "type": "string" },
+        "by": { "type": "string" },
+        "by_name": { "type": ["string", "null"] },
+        "by_role": { "type": ["string", "null"] },
+        "at": { "type": "string" }
+      }
+    },
+    "patient_decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "action", "by", "at"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "read": { "type": ["string", "null"] },
+        "action": { "enum": ["confirmed", "corrected"] },
+        "by": { "type": "string" },
+        "by_name": { "type": ["string", "null"] },
+        "at": { "type": "string" }
+      }
+    },
     "page": {
       "type": "object",
       "additionalProperties": false,
       "required": ["page", "kind", "char_count", "text"],
       "properties": {
         "page": { "type": "integer", "minimum": 1 },
-        "kind": { "enum": ["text", "ocr"] },
+        "kind": { "enum": ["text", "ocr", "handwriting", "voice"] },
         "char_count": { "type": "integer", "minimum": 0 },
         "text": { "type": "string" }
       }

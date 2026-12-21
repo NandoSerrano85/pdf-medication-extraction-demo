@@ -14,3 +14,11 @@ build/
 reports/ci/
 data/inbox/*
 !data/inbox/.gitkeep
+data/benchmarks/
+# Keys, certificates and environment files never belong in git.
+*.key
+*.pem
+.env
+.env.*
+backups/
+backup.env

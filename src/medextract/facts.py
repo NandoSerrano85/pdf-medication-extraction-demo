@@ -12,6 +12,7 @@ import re
 from typing import Any
 
 from medextract.models import Extraction
+from medextract.patientname import patient_name_fact
 
 _LABELS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Patient", ("patient", "patient name", "member")),
@@ -27,6 +28,20 @@ _MAX_VALUE = 120
 def case_facts(extraction: Extraction) -> list[dict[str, Any]]:
     facts: list[dict[str, Any]] = []
     for label, aliases in _LABELS:
+        if label == "Patient":
+            # Read every way a packet names its patient, and use the name a
+            # person chose when there is one. See medextract.patientname.
+            name = patient_name_fact(extraction)
+            if name:
+                facts.append(
+                    {
+                        "label": label,
+                        "value": name["value"],
+                        "page": name["page"],
+                        "source_text": name["source_text"],
+                    }
+                )
+            continue
         names = "|".join(re.escape(alias) for alias in aliases)
         pattern = re.compile(rf"^\s*(?:{names})\s*[:\-]\s*(?P<value>\S.*)$", re.IGNORECASE)
         found = _first(extraction, pattern)

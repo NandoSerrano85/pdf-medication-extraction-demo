@@ -32,15 +32,35 @@ Do not convert abbreviations unless you are sure.
 _JSON_FENCE = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL | re.IGNORECASE)
 
 
+LIVE_ENV = "MEDEXTRACT_ALLOW_LIVE"
+
+
+def live_calls_allowed() -> bool:
+    """Whether document text may be sent to a hosted model at all.
+
+    An API key in the environment is not consent. Sending chart text off the
+    machine needs this second, deliberate switch.
+    """
+
+    return os.environ.get(LIVE_ENV, "").strip() == "1"
+
+
 def resolve_provider(requested: str | None = None) -> str:
     choice = (requested or os.environ.get("MED_EXTRACT_PROVIDER") or "auto").strip().lower()
     if choice in {"anthropic", "openai"}:
+        if not live_calls_allowed():
+            raise RuntimeError(
+                f"The {choice} provider sends document text to a hosted model. "
+                f"Set {LIVE_ENV}=1 to allow that, or use --provider offline."
+            )
         _require_key(choice)
         return choice
     if choice == "offline":
         return "offline"
     if choice != "auto":
         raise RuntimeError("Provider must be auto, offline, anthropic, or openai.")
+    if not live_calls_allowed():
+        return "offline"
     if os.environ.get("ANTHROPIC_API_KEY"):
         return "anthropic"
     if os.environ.get("OPENAI_API_KEY"):
@@ -51,7 +71,11 @@ def resolve_provider(requested: str | None = None) -> str:
 def build_user_prompt(pages: list[PageText]) -> str:
     blocks = []
     for page in pages:
-        kind = "ocr" if page.kind == "ocr" else "typed text"
+        kind = {
+            "ocr": "ocr",
+            "handwriting": "handwriting, read by a local model",
+            "voice": "transcript of a dictated voice note",
+        }.get(page.kind, "typed text")
         body = page.text if page.text.strip() else "(no text recovered from this page)"
         blocks.append(f"PAGE {page.number} ({kind})\n{body}")
     document = "\n\n".join(blocks)

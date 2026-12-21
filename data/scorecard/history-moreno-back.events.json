@@ -1,0 +1,18 @@
+{
+  "case_id": "history-moreno-back",
+  "note": "Hand labels: what a careful reader would write down from the six pages. Synthetic packet. One line per change to a drug.",
+  "events": [
+    {"drug": "oxycodone", "kind": "started", "date": "2025-03-10", "dose": "5 mg", "page": 2},
+    {"drug": "oxycodone", "kind": "raised", "date": "2025-04-21", "dose": "10 mg", "page": 3},
+    {"drug": "oxycodone", "kind": "lowered", "date": "2025-06-09", "dose": "5 mg", "page": 4},
+    {"drug": "oxycodone", "kind": "lowered", "date": "2025-09-15", "dose": "5 mg", "page": 6},
+    {"drug": "cyclobenzaprine", "kind": "started", "date": "2025-03-10", "dose": "10 mg", "page": 2},
+    {"drug": "cyclobenzaprine", "kind": "stopped", "date": "2025-06-09", "dose": "10 mg", "page": 4},
+    {"drug": "ibuprofen", "kind": "started", "date": "2025-03-10", "dose": "600 mg", "page": 2},
+    {"drug": "ibuprofen", "kind": "stopped", "date": "2025-04-21", "dose": "600 mg", "page": 3},
+    {"drug": "gabapentin", "kind": "started", "date": "2025-04-21", "dose": "300 mg", "page": 3},
+    {"drug": "gabapentin", "kind": "raised", "date": "2025-06-09", "dose": "600 mg", "page": 4},
+    {"drug": "gabapentin", "kind": "differs", "date": "2025-06-23", "dose": "300 mg", "page": 5},
+    {"drug": "lorazepam", "kind": "started", "date": "2025-06-09", "dose": "0.5 mg", "page": 4}
+  ]
+}

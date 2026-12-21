@@ -1,0 +1,47 @@
+# Published papers and guidelines for the question box's library.
+#
+# Each entry is one article in PubMed Central, by its PMCID.
+# scripts/build_library_papers.py fetches the article, reads the license the
+# article itself states, and refuses any that is not public domain, CC0,
+# CC BY, CC BY-SA or CC BY-ND: the product is commercial, so a
+# "non-commercial" article is left out even when it is free to read.
+#
+# `topics` are the words that bring the article into a question ("opioid").
+# `drugs` are generic names from drug_dictionary.txt that do the same.
+# `why` says which part of the product the article stands behind.
+#
+# This list was picked by hand from a license-filtered search of PubMed
+# Central. No clinician has reviewed the choice.
+version: 1
+
+papers:
+  - pmcid: PMC9639433
+    kind: guideline
+    topics: [opioid, opioids, narcotic, mme, morphine milligram equivalent, naloxone, taper, tapering]
+    drugs: [codeine, fentanyl, hydrocodone, hydromorphone, methadone, morphine, oxycodone, oxymorphone, tapentadol, tramadol, buprenorphine, naloxone]
+    why: The opioid daily total and the opioid with sedative warning (MED-006, MED-007).
+  - pmcid: PMC6324417
+    kind: study
+    topics: [opioid, opioids, benzodiazepine, benzodiazepines, benzo, overdose]
+    drugs: [alprazolam, clonazepam, diazepam, lorazepam, temazepam]
+    why: Opioid with a benzodiazepine (MED-007).
+  - pmcid: PMC8356065
+    kind: study
+    topics: [opioid, opioids, benzodiazepine, benzodiazepines, benzo, overdose]
+    drugs: []
+    why: Opioid with a benzodiazepine from more than one prescriber (MED-007).
+  - pmcid: PMC6715260
+    kind: study
+    topics: [opioid, opioids, benzodiazepine, benzodiazepines, overdose]
+    drugs: []
+    why: Overdose deaths that involve an opioid and a benzodiazepine (MED-007).
+  - pmcid: PMC8800077
+    kind: study
+    topics: [opioid, opioids, overdose]
+    drugs: []
+    why: What goes with overdose after a first opioid prescription (MED-006).
+  - pmcid: PMC9796910
+    kind: study
+    topics: [nsaid, nsaids, anticoagulant, anticoagulants, blood thinner, bleeding]
+    drugs: [warfarin, apixaban, rivaroxaban, dabigatran, ibuprofen, naproxen, diclofenac, meloxicam]
+    why: An anticoagulant with an NSAID (the interaction rule).

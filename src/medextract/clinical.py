@@ -13,6 +13,7 @@ rests on a value still waiting for review says so.
 from __future__ import annotations
 
 import re
+from contextvars import ContextVar
 from functools import lru_cache
 from itertools import combinations
 from pathlib import Path
@@ -21,6 +22,7 @@ from typing import Any
 import yaml
 
 from medextract.models import Extraction, Medication
+from medextract.normalize import drug_of
 from medextract.paths import config_dir
 
 _FIELD_LABELS = {
@@ -35,10 +37,25 @@ _PER_DAY = {
     "twice daily": 2.0,
     "three times daily": 3.0,
     "four times daily": 4.0,
+    "five times daily": 5.0,
+    "six times daily": 6.0,
 }
+_VIEWS: ContextVar[dict[int, dict[str, Any]] | None] = ContextVar("opioid_views", default=None)
 _EVERY_HOURS = re.compile(r"^every (\d{1,2}) hours")
+# A range: "every 4 to 6 hours", "2 to 3 times daily".
+_HOURS_RANGE = re.compile(r"^every (\d{1,2}) to (\d{1,2}) hours")
+_TIMES_RANGE = re.compile(r"^(\d) to (\d) times daily")
 _DOSE = re.compile(r"^(\d+(?:\.\d+)?)\s*([A-Za-zµ]+)$")
-_TYPES = {"max_daily_dose", "duplicate_class", "interaction", "step_therapy", "complete_order"}
+_TYPES = {
+    "max_daily_dose",
+    "duplicate_class",
+    "interaction",
+    "step_therapy",
+    "complete_order",
+    "opioid_daily_total",
+    "opioid_with_sedative",
+    "opioid_duration",
+}
 
 
 def rules_path() -> Path:
@@ -70,17 +87,35 @@ def _load_rules(path: str, mtime: float) -> dict[str, Any]:
 
 
 def doses_per_day(frequency: str | None) -> float | None:
-    """Doses per day for a normalized frequency. As-needed counts at its ceiling."""
+    """Doses per day for a normalized frequency.
+
+    As-needed counts at its ceiling, and a range at the most it allows:
+    "every 4 to 6 hours" is six a day, "2 to 3 times daily" is three.
+    """
 
     if not frequency:
         return None
     base = frequency.removesuffix(" as needed").strip()
     if base in _PER_DAY:
         return _PER_DAY[base]
+    hours = _HOURS_RANGE.match(base)
+    if hours:
+        shortest = min(int(hours.group(1)), int(hours.group(2)))
+        return 24 / shortest if shortest > 0 else None
+    times = _TIMES_RANGE.match(base)
+    if times:
+        return float(max(int(times.group(1)), int(times.group(2))))
     interval = _EVERY_HOURS.match(base)
     if interval and int(interval.group(1)) > 0:
         return 24 / int(interval.group(1))
     return None
+
+
+def is_range(frequency: str | None) -> bool:
+    """Whether a normalized frequency is a range that was counted at its most."""
+
+    base = (frequency or "").removesuffix(" as needed").strip()
+    return bool(_HOURS_RANGE.match(base) or _TIMES_RANGE.match(base))
 
 
 def parse_dose(dose: str | None) -> tuple[float, str] | None:
@@ -99,16 +134,24 @@ def evaluate_rules(extraction: Extraction, rules: dict[str, Any] | None = None) 
     active = [med for med in extraction.medications if _active(med)]
     findings: list[dict[str, Any]] = []
     checked = []
-    for rule in book["rules"]:
-        handler = _HANDLERS[rule["type"]]
-        found = handler(rule, active, extraction, book["classes"])
+    # The three opioid rules read the same view. It is worked out once.
+    views = _VIEWS.set({})
+    try:
+        found_by_rule = [
+            _HANDLERS[rule["type"]](rule, active, extraction, book["classes"])
+            for rule in book["rules"]
+        ]
+    finally:
+        _VIEWS.reset(views)
+    for rule, found in zip(book["rules"], found_by_rule, strict=True):
         for index, finding in enumerate(found, start=1):
             finding.update(
                 {
                     "id": f"{rule['id']}-{index}",
                     "rule_id": rule["id"],
                     "rule_title": rule["title"],
-                    "severity": rule.get("severity", "medium"),
+                    "severity": finding.pop("severity_override", None)
+                    or rule.get("severity", "medium"),
                 }
             )
         findings.extend(found)
@@ -142,7 +185,7 @@ def _active(med: Medication) -> bool:
 
 
 def _name(med: Medication) -> str:
-    return (med.medication_name.normalized or med.medication_name.raw or "").lower()
+    return drug_of((med.medication_name.normalized or med.medication_name.raw or "").lower())
 
 
 def _value(med: Medication, field: str) -> str | None:
@@ -338,7 +381,96 @@ def _complete_order(rule, meds, extraction, classes) -> list[dict]:
     return found
 
 
+def _opioid_view(extraction: Extraction) -> dict[str, Any]:
+    # Imported here: the opioid arithmetic reads the medication history, and
+    # the history reads this module.
+    from medextract.opioids import opioid_view
+
+    kept = _VIEWS.get()
+    if kept is None:
+        return opioid_view(extraction)
+    if id(extraction) not in kept:
+        kept[id(extraction)] = opioid_view(extraction)
+    return kept[id(extraction)]
+
+
+def _by_id(meds: list[Medication], lines: list[dict]) -> list[Medication]:
+    wanted = {line["medication_id"] for line in lines}
+    return [med for med in meds if med.id in wanted]
+
+
+def _opioid_daily_total(rule, meds, extraction, classes) -> list[dict]:
+    del classes
+    view = _opioid_view(extraction)
+    if view["level"] == "below":
+        return []
+    parts = ", ".join(f"{line['medication_name']} {_amount(line['mme'])}" for line in view["lines"])
+    ceiling = (
+        " An as-needed order is counted at the most it allows."
+        if view["as_needed_counted"]
+        else ""
+    )
+    if view.get("range_counted"):
+        ceiling += " A range such as every 4 to 6 hours is counted at its most."
+    if view["level"] == "high":
+        limit = f"above the {_amount(float(rule.get('high_above', 90)))} high-dose mark"
+    else:
+        limit = f"at or above the {_amount(float(rule.get('caution_at', 50)))} reassess mark"
+    finding = _finding(
+        "flag",
+        f"Opioids add up to {_amount(view['total_mme'])} morphine milligram equivalents a "
+        f"day ({parts}), {limit}.{ceiling}",
+        _by_id(meds, view["lines"]),
+        ("dose", "frequency"),
+    )
+    if view["level"] != "high":
+        finding["severity_override"] = "medium"
+    return [finding]
+
+
+def _opioid_with_sedative(rule, meds, extraction, classes) -> list[dict]:
+    del rule, classes
+    view = _opioid_view(extraction)
+    if not view["overlap"]:
+        return []
+    opioids = [*view["lines"], *view["uncounted"]]
+    names = " and ".join(sorted({line["medication_name"] for line in opioids}))
+    found = []
+    for sedative in view["sedatives"]:
+        found.append(
+            _finding(
+                "flag",
+                f"{names} with {sedative['medication_name']}, a {sedative['kind']}. "
+                "Taken together they add to drowsiness and slowed breathing.",
+                _by_id(meds, [*opioids, sedative]),
+                (),
+            )
+        )
+    return found
+
+
+def _opioid_duration(rule, meds, extraction, classes) -> list[dict]:
+    del rule, classes
+    view = _opioid_view(extraction)
+    duration = view["duration"]
+    if not duration or not duration["over"]:
+        return []
+    until = "the latest dated page" if duration["still_taking"] else "the last stop"
+    return [
+        _finding(
+            "flag",
+            f"Opioid use runs {duration['days']} days, from {duration['first_date']} to "
+            f"{duration['last_date']} ({until}). The mark is {duration['threshold']} days.",
+            _by_id(meds, [*view["lines"], *view["uncounted"]]),
+            ("start_date",),
+        )
+    ]
+
+
 _HANDLERS = {
+    "opioid_daily_total": _opioid_daily_total,
+    "opioid_with_sedative": _opioid_with_sedative,
+    "opioid_duration": _opioid_duration,
     "max_daily_dose": _max_daily_dose,
     "duplicate_class": _duplicate_class,
     "interaction": _interaction,

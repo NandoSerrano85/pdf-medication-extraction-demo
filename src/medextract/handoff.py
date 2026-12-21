@@ -64,6 +64,9 @@ RECIPIENTS: dict[str, dict[str, Any]] = {
             "interaction",
             "step_therapy",
             "complete_order",
+            "opioid_daily_total",
+            "opioid_with_sedative",
+            "opioid_duration",
         ),
         "left_out": (),
     },
@@ -74,7 +77,13 @@ RECIPIENTS: dict[str, dict[str, Any]] = {
         "required": ("medication_name", "dose", "frequency", "prescriber"),
         "cite_page": False,
         "facts": ("Patient", "Date of birth"),
-        "rule_types": ("max_daily_dose", "duplicate_class", "interaction"),
+        "rule_types": (
+            "max_daily_dose",
+            "duplicate_class",
+            "interaction",
+            "opioid_daily_total",
+            "opioid_with_sedative",
+        ),
         "left_out": (
             "Record or claim number",
             "Diagnosis",
@@ -141,8 +150,11 @@ def _packet(
     extraction: Extraction,
     findings: dict[str, Any],
     facts: list[dict[str, Any]],
+    spec: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    spec = RECIPIENTS[key]
+    # ``spec`` is for a recipient that is not one of the two lists on the
+    # hand-off screen, such as the records system in medextract.outbound.
+    spec = spec or RECIPIENTS[key]
     ready: list[dict[str, Any]] = []
     held: list[dict[str, Any]] = []
     removed: list[str] = []

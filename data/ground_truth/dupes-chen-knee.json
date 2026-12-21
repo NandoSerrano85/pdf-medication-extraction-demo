@@ -1,0 +1,33 @@
+{
+  "case_id": "dupes-chen-knee",
+  "synthetic": true,
+  "medications": [
+    {
+      "medication_name": "tramadol",
+      "dose": "100 mg",
+      "frequency": "every 6 hours as needed",
+      "start_date": "2026-03-09",
+      "prescriber": "Dr. Omar Haddad",
+      "source_page": 6,
+      "source_kind": "typed"
+    },
+    {
+      "medication_name": "meloxicam",
+      "dose": "15 mg",
+      "frequency": "once daily",
+      "start_date": "2026-02-02",
+      "prescriber": "Dr. Omar Haddad",
+      "source_page": 6,
+      "source_kind": "typed"
+    },
+    {
+      "medication_name": "cyclobenzaprine",
+      "dose": "5 mg",
+      "frequency": "at bedtime",
+      "start_date": "2026-03-09",
+      "prescriber": "Dr. Omar Haddad",
+      "source_page": 6,
+      "source_kind": "typed"
+    }
+  ]
+}

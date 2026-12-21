@@ -1,0 +1,8 @@
+{
+  "case_id": "dupes-chen-knee",
+  "note": "Hand labels for the packet check. Synthetic packet.",
+  "copies": [[3, 2], [4, 2], [5, 2]],
+  "near": [[6, 2]],
+  "other_patient": [7],
+  "missing": ["medication administration record"]
+}

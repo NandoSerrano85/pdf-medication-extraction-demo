@@ -67,6 +67,22 @@
       "summary": "Held out: written after the parser was changed and never used to tune it.",
       "synthetic": true,
       "set": "holdout"
+    },
+    {
+      "case_id": "history-moreno-back",
+      "file": "history-moreno-back.pdf",
+      "title": "Back injury, six months of visits",
+      "summary": "Medication history: four visit notes and a list, with doses raised, lowered and stopped by two providers.",
+      "synthetic": true,
+      "set": "history"
+    },
+    {
+      "case_id": "dupes-chen-knee",
+      "file": "dupes-chen-knee.pdf",
+      "title": "Knee injury, the same note four times",
+      "summary": "Packet check: one note sent four times, an amended copy, a page for another patient, and a record that was never sent.",
+      "synthetic": true,
+      "set": "packet"
     }
   ]
 }

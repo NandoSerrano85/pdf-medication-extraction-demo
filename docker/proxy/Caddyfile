@@ -1,0 +1,63 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+	servers {
+		protocols h1 h2
+	}
+}
+
+:8443 {
+	tls /run/proxy/tls.crt /run/proxy/tls.key {
+		protocols tls1.2 tls1.3
+	}
+
+	# An uploaded document or recording may be up to 50 MB. No other request
+	# carries more than a small JSON body.
+	@upload path /api/inbox
+	request_body @upload {
+		max_size 51MB
+	}
+	@other not path /api/inbox
+	request_body @other {
+		max_size 1MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Cross-Origin-Opener-Policy "same-origin"
+	}
+	# Do not name the server software, on answers or on errors.
+	header -Server
+	header -Via
+	handle_errors {
+		header -Server
+		respond "{err.status_code} {err.status_text}" {err.status_code}
+	}
+	# Answers from the API can hold patient data. Browsers and anything
+	# between must not keep a copy.
+	header /api/* Cache-Control "no-store"
+
+	reverse_proxy https://app:8000 {
+		transport http {
+			tls_trust_pool file /run/proxy/ca.crt
+			tls_server_name app
+		}
+		header_down -Server
+		header_down -Via
+	}
+
+	log {
+		output stdout
+		format filter {
+			# Never log a session cookie.
+			request>headers>Cookie delete
+			resp_headers>Set-Cookie delete
+		}
+	}
+}
