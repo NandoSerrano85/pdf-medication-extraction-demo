@@ -42,6 +42,14 @@ ENV LLAMA_ARG_MODEL=/srv/model/model.gguf \
     LLAMA_ARG_N_PARALLEL=1 \
     LLAMA_ARG_NO_WEBUI=1 \
     HOME=/tmp
+# serve.sh starts llama-server. With MODEL_STORE_URL (and its key) set, it
+# serves the model named in a private bucket instead of the built-in one and
+# switches when a new one is published; see serve.sh and
+# docs/tuning.md. Without them it is the built-in model, as
+# before. Give it a disk at /data for MODEL_DIR so a restart does not download
+# the file again.
+COPY docker/llm/store.sh docker/llm/serve.sh /srv/bin/
+ENTRYPOINT ["/bin/bash", "/srv/bin/serve.sh"]
 # Answer straight away instead of writing out reasoning first.
 CMD ["--reasoning-budget", "0"]
 USER 65534:65534

@@ -499,6 +499,12 @@ def _embed(texts: list[str]) -> list[list[float]]:
     return out
 
 
+# The embedding service takes at most 512 pieces of text at a time and
+# refuses a longer one, which turned the lookup by meaning off for the whole
+# packet. A page of dates and codes reached 540 pieces in 964 characters.
+# Words past this still count for the lookup by words.
+EMBED_CHARS = 600
+
 _kept: dict[str, list[list[float]]] = {}
 _kept_lock = threading.Lock()
 
@@ -513,7 +519,7 @@ def _passage_vectors(found: list[Passage]) -> list[list[float]]:
             return _kept[key]
     vectors: list[list[float]] = []
     for start in range(0, len(found), 32):
-        vectors.extend(_embed([item.text for item in found[start : start + 32]]))
+        vectors.extend(_embed([item.text[:EMBED_CHARS] for item in found[start : start + 32]]))
     with _kept_lock:
         while len(_kept) >= _KEPT_PACKETS:
             _kept.pop(next(iter(_kept)))

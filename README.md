@@ -13,7 +13,7 @@ Each line links to the section that explains it, with its limits.
 - **Typed and scanned PDFs and photos.** Typed pages use the PDF text layer, scanned pages go through Tesseract, and a page scanned at an angle is turned first. See [Architecture](#architecture).
 - **Five values per medication, each with its page.** Name, dose, frequency, start date and prescriber, with the page and the source line. Anything unsure or uncited is flagged for a person. See [What you get](#what-you-get).
 - **Ask about this packet.** A small open model answers from passages looked up in the packet (words and meaning), or from FDA drug labels and open papers, and shows the passage it used. Off until a model address is set. See [Ask about this packet](#ask-about-this-packet-a-small-model-and-a-lookup).
-- **Tuning the small models.** Scripts that build practice questions from made-up patients, tune the answering model and the lookup model with LoRA, and keep a tuned model only if it scores higher. See [Tuning the small models](#tuning-the-small-models).
+- **Tuning the small models.** Scripts that build practice questions from made-up patients, tune the answering model and the lookup model, and keep a tuned model only if it scores higher. See [Tuning the small models](#tuning-the-small-models).
 - **Offline by default**, with Claude or OpenAI when an API key is set and live calls are switched on. See [With a real model](#with-a-real-model).
 - **Medication rules, packet check, history and opioid totals**: dose limits, duplicates, risky pairs, repeated or foreign pages, dose changes over time, and daily morphine equivalents. See [Medication rules](#medication-rules).
 - **Home, packets and patients.** Cards for patient, doctors, insurance and pharmacy, one record per patient across packets with merge and undo, and search. See [Home, and who a packet connects](#home-and-who-a-packet-connects).
@@ -179,6 +179,10 @@ make serve
 - **Kept out.** The question is never logged; the access log records only that someone asked. The answer is not saved and never changes the medication list, the record or anything sent on.
 
 `docker/llm/Dockerfile` builds the model service: the llama.cpp server with Qwen3.5 2B (Apache 2.0, a 1.3 GB file checked against its hash at build time). It runs on two processors with no graphics card and answered in about 10 seconds in testing. Without `MEDEXTRACT_ASSISTANT_URL` the box is not shown and nothing is sent anywhere. Synthetic packets only.
+
+### Tuning the small models
+
+Both models behind the question box can be tuned on made-up examples: the answering model with LoRA on a Mac with Apple silicon (`scripts/tune_model.sh`), the lookup's embedding model on a processor (`scripts/tune_lookup.py`). The examples are built from made-up patients, made-up notes and made-up visit histories (`medextract.tuning`, `medextract.lookup_tuning`, `medextract.challenge`), never from real records, and are not committed. Each run scores the model before and after on held-back questions and on the sample packets, and a tuned model counts as better only if it does no worse on any set. In runs so far, the tuned answering model (4-bit) got 1,000 of 1,013 held-back questions right against 818 for the original, and the tuned lookup found the right passage for 2,897 of 3,006 against 2,687. The demo still serves the original models: a tuned one replaces it only when a person agrees. The model service can pick up a new file from a private bucket without a rebuild (`docker/llm/serve.sh`, `scripts/publish_model.sh`). Steps, scoring rules and what is not proven: [docs/tuning.md](docs/tuning.md).
 
 ### Docker: the hardened stack
 
@@ -974,7 +978,7 @@ Regenerating changes pixels, so OCR of the scans can move. Re-read the eval repo
 src/medextract/     pipeline, providers, rule engine, API
 frontend/           review UI
 docker/             the database, HTTPS proxy, model service and embedding service images (the app's Dockerfile is at the top)
-scripts/            sample generators, the dev server script, and the stack and database checks
+scripts/            sample generators, the dev server script, the stack and database checks, and the tuning scripts
 tests/              pytest suite
 data/samples/       committed synthetic PDFs
 data/inbox/         drop your own PDFs and photos here (not committed)
@@ -982,7 +986,7 @@ data/ground_truth/  hand labels
 config/             model names, the price table, the medication rules, the drug dictionary, drug names for spelling repair, the prescriber list, and demo accounts
 schema/             JSON Schema for an extraction
 reports/            committed offline eval
-docs/               screenshots of the review UI
+docs/               screenshots of the review UI, and the tuning notes
 ```
 
 ## License

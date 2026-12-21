@@ -22,3 +22,7 @@ data/benchmarks/
 .env.*
 backups/
 backup.env
+
+# The tuning run on a Mac: its Python folder, progress and results.
+.venv-tune/
+tuning-run/
