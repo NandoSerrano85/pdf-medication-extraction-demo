@@ -26,11 +26,11 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest>=9.2.0",
-    "ruff>=0.17.7",
+    "ruff>=0.17.8",
 ]
 # Reads the two stress sets that come as Parquet files (case-report sentences, scans).
 stress = [
-    "pyarrow>=18",
+    "pyarrow>=26.0.1",
 ]
 
 [project.scripts]
