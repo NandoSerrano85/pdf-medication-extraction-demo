@@ -3,7 +3,7 @@
 # PostgreSQL for the review app. It accepts encrypted connections only, checks
 # passwords with SCRAM-SHA-256, records who did what with pgaudit, and holds
 # no password, key or certificate: those arrive from a volume at start.
-FROM postgres:17-bookworm@sha256:d37cf83f425854e3332fe14def56d7f1562ee512fe7b7888b9754e3b62d32a85
+FROM postgres:19-bookworm@sha256:4883da92f5782327992f60b6ce96c4f20040c73bad8486cf8c40f9ed4c0b578b
 RUN apt-get update \
     && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends "postgresql-${PG_MAJOR}-pgaudit" \
